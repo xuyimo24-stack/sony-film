@@ -7,7 +7,7 @@ SDK=${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}
 BT=${BT:-$SDK/build-tools/36.0.0}
 ANDROID_JAR=$SDK/platforms/android-10/android.jar
 STUBS=${SONY_STUBS:-$PWD/../tools/sony-sdk/sony-stubs.jar}
-NAME=FilmSim-CN-1.11.0-cn.3
+NAME=FilmSim-CN-1.11.0-cn.5
 KEYDIR=${FILMSIM_KEYS:-"$HOME/.local/share/filmsim-cn/signing"}
 KEYSTORE="$KEYDIR/filmsim-cn.p12"
 for f in "$ANDROID_JAR" "$STUBS" "$BT/aapt" "$BT/d8" "$BT/zipalign" "$BT/apksigner" assets/FinderSC.ttf assets/NOTICE.txt assets/target-body.txt; do

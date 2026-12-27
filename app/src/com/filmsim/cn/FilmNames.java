@@ -19,6 +19,7 @@ final class FilmNames {
         if ("Fujifilm".equals(value)) return "富士";
         if ("Hasselblad".equals(value)) return "哈苏风格";
         if ("Leica".equals(value)) return "徕卡风格";
+        if ("Ricoh".equals(value)) return "理光 GR";
         if ("Cine".equals(value)) return "电影";
         if ("Spektrafilm".equals(value)) return "光谱模拟";
         if ("Moods".equals(value)) return "氛围";
@@ -50,6 +51,17 @@ final class FilmNames {
         LABELS.put("Vivid", "生动");
         LABELS.put("Contrasty Monochrome", "高反差黑白");
         LABELS.put("M Street", "M 系列人文");
+
+        LABELS.put("GR Positive Film", "正片");
+        LABELS.put("GR Negative Film", "负片");
+        LABELS.put("GR Hi-Contrast B&W", "高反差黑白");
+        LABELS.put("GR Cinema Yellow", "电影黄");
+        LABELS.put("GR Cinema Green", "电影绿");
+        LABELS.put("GR Bleach Bypass", "漂白旁路");
+        LABELS.put("GR Retro", "复古");
+        LABELS.put("GR Cross Processing", "交叉冲洗");
+        LABELS.put("GR Soft Monotone", "柔调黑白");
+        LABELS.put("GR Hard Monotone", "硬调黑白");
 
         LABELS.put("665 Negative", "665 负片");
         LABELS.put("665 Negative HC", "665 高反差负片");

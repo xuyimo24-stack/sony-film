@@ -5,7 +5,6 @@ import android.app.Activity;
 import android.app.DAConnectionManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
@@ -171,7 +170,21 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
     private OptimizedImageView playView;
     private RelativeLayout root;
     private boolean playback;
-    private final List<String> playFiles = new ArrayList<String>();
+    private final List<SonyPhotoIndex.Entry> playFiles = new ArrayList<SonyPhotoIndex.Entry>();
+    private PlaybackFiles copies;
+    private PlaybackFiles.Target displayed;
+    private PlaybackFiles.Confirmation confirmation;
+    private int pendingShots;
+    private boolean deleteRunning;
+    private final Runnable slowDelete = new Runnable() {
+        public void run() {
+            if (deleteRunning && playback) {
+                ui.deleteSlow = true;
+                finder.invalidate();
+            }
+        }
+    };
+    private String displayedLabel;
     private int playIndex;
     private OptimizedImage playImage;
     private Map<String, String> shotFilms = new HashMap<String, String>();
@@ -263,7 +276,8 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
                             public void run() {
                                 log("developed " + source + " -> " + result.getName() + " in " + millis + " ms: " + developer.lastTiming + " (" + developer.memNote + ")");
                                 showMessage("已保存副本  " + result.getName() + "   " + (millis / 1000) + " 秒");
-                                if (playback) {
+                                if (playback && !deleteRunning && confirmation == null) {
+                                    copies = new PlaybackFiles(Environment.getExternalStorageDirectory());
                                     if (darkFilm == null) showPhoto();
                                     else {
                                         playHasDev = true;
@@ -298,6 +312,10 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
         notifyAppInfo();
         if (library == null) return;
         openLog();
+        if (deleteRunning) {
+            showMessage("请等待删除完成");
+            return;
+        }
         ui.message = "";
         ui.dismiss();
         menuOpen = false;
@@ -317,6 +335,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
         pausing = true;
         if (developer != null) developer.cancel();
         handler.removeCallbacksAndMessages(null);
+        pendingShots = 0;
         if (library != null) savePrefs();
         closePlayback(false);
         closeCamera();
@@ -914,7 +933,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
         return f != null && favourites.contains(favKey(f));
     }
 
-    /** Favourites and card LUTs follow Fujifilm, Hasselblad and Leica. */
+    /** Favourites and card LUTs follow Fujifilm, Hasselblad, Leica and Ricoh. */
     private List<String> menuBrands() {
         List<String> out = new ArrayList<String>(library.brands());
         if (!favourites.isEmpty() && !menuFilms(FAVOURITES).isEmpty())
@@ -1565,6 +1584,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
         runOnUiThread(new Runnable() {
             public void run() {
                 takingPicture = false;
+                pendingShots++;
                 handler.postDelayed(new Runnable() {
                     public void run() {
                         recordShot(label, shotTime);
@@ -1586,6 +1606,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
             }, 1000);
             return;
         }
+        if (pendingShots > 0) pendingShots--;
         File dcim = new File(Environment.getExternalStorageDirectory(), "DCIM");
         File newest = newestPhoto(dcim);
         boolean newPhoto = newest != null && !newest.equals(knownPhoto);
@@ -1596,12 +1617,17 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
             dir.mkdirs();
             FileWriter w = new FileWriter(new File(dir, "SHOTS.TXT"), true);
             try {
-                w.write(name + "\t" + label + "\t" + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date(shotTime)) + "\n");
+                w.write(name + "\t" + label + "\t" + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date(shotTime))
+                        + (newPhoto ? "\t" + PlaybackFiles.stamp(newest) : "") + "\n");
             } finally {
                 w.close();
             }
         } catch (IOException e) {
             log("shot log failed: " + e);
+        }
+        if (playback && newPhoto) {
+            shotFilms = readShotLog();
+            if (newest.equals(playFile)) showPhoto();
         }
         if (!developOn()) knownJpeg = newestJpeg(dcim);
         if (developOn()) {
@@ -1618,7 +1644,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
                 opt.sample = !fresh ? 1 : largeCopy ? 2 : 4;
                 opt.monochrome = shotFilm != null && "Black & white".equals(shotFilm.type);
                 opt.seed = source.getName().hashCode() * 31L + shotTime;
-                developer.add(source, opt);
+                if (developer.addCopy(source, opt, label) == null) showMessage("副本已满，未覆盖已有文件");
             } else {
                 showMessage("未找到可显影的新照片");
             }
@@ -1667,18 +1693,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
             showMessage("正在保存照片，请稍候");
             return;
         }
-        playFiles.clear();
-        Cursor c = null;
-        try {
-            c = getContentResolver().query(AvindexStore.Images.Media.EXTERNAL_CONTENT_URI,
-                    new String[] {AvindexStore.Images.Media.DATA}, null, null,
-                    AvindexStore.Images.Media.CONTENT_CREATED_UTC_DATE_TIME + " DESC");
-            while (c != null && c.moveToNext()) playFiles.add(c.getString(0));
-        } catch (Throwable t) {
-            log("playback query failed: " + t);
-        } finally {
-            if (c != null) c.close();
-        }
+        loadIndex();
         if (playFiles.isEmpty()) {
             showMessage("存储卡中没有照片");
             return;
@@ -1686,6 +1701,8 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
         closeMenu();
         closeCamera();
         shotFilms = readShotLog();
+        copies = new PlaybackFiles(Environment.getExternalStorageDirectory());
+        showDeveloped = true;
         playback = true;
         playIndex = 0;
         darkFilm = null;
@@ -1712,6 +1729,10 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
     private void closePlayback(boolean reopen) {
         if (!playback) return;
         playback = false;
+        dismissDelete();
+        displayed = null;
+        copies = null;
+        playFiles.clear();
         previewGen++;
         if (previewWorker != null) {
             previewWorker.quit();
@@ -1786,7 +1807,130 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
         }
     }
 
+    private void loadIndex() {
+        playFiles.clear();
+        try {
+            playFiles.addAll(SonyPhotoIndex.list(getContentResolver()));
+        } catch (Throwable unavailable) {
+            log("playback query failed: " + unavailable);
+        }
+    }
+
+    private boolean cardBusy() {
+        return takingPicture || pendingShots != 0 || developer.pending() != 0 || writingVideo;
+    }
+
+    private void beginDelete() {
+        if (cardBusy()) {
+            showMessage("正在保存照片，请稍候");
+            return;
+        }
+        if (displayed == null || !displayed.valid()) {
+            showMessage(playDevShown ? "无法核对副本，请检查存储卡" : "无法单独删除，请用机身回放核对");
+            return;
+        }
+        confirmation = new PlaybackFiles.Confirmation(displayed);
+        ui.message = "";
+        ui.deleteCopy = displayed.copy;
+        ui.deleteName = displayed.file.getName();
+        ui.deleteSelected = false;
+        finder.invalidate();
+    }
+
+    private void dismissDelete() {
+        confirmation = null;
+        ui.deleteName = "";
+        handler.removeCallbacks(slowDelete);
+        ui.deleteSlow = ui.deleting = ui.deleteSelected = ui.deleteCopy = false;
+        finder.invalidate();
+    }
+
+    private boolean handleDelete(int scan) {
+        if (deleteRunning) return true;
+        if (confirmation == null) return false;
+        switch (scan) {
+            case ScalarInput.ISV_KEY_LEFT:
+            case ScalarInput.ISV_KEY_RIGHT:
+                ui.deleteSelected = confirmation.selected = scan == ScalarInput.ISV_KEY_RIGHT;
+                finder.invalidate();
+                break;
+            case ScalarInput.ISV_KEY_ENTER:
+                if (!confirmation.selected) dismissDelete();
+                else if (cardBusy() || !confirmation.accepts(displayed)) {
+                    dismissDelete();
+                    showMessage("文件已变更或正在保存，请重新回放");
+                } else deleteConfirmed(confirmation.target);
+                break;
+            case ScalarInput.ISV_KEY_PLAY:
+            case ScalarInput.ISV_KEY_DELETE:
+            case ScalarInput.ISV_KEY_SK2:
+            case ScalarInput.ISV_KEY_FN:
+            case ScalarInput.ISV_KEY_S1_1:
+            case ScalarInput.ISV_KEY_S2:
+                dismissDelete();
+                break;
+        }
+        return true;
+    }
+
+    private void deleteConfirmed(final PlaybackFiles.Target target) {
+        final SonyPhotoIndex.Entry entry = playFiles.get(playIndex);
+        deleteRunning = ui.deleting = true;
+        handler.postDelayed(slowDelete, 12000);
+        confirmation = null;
+        previewGen++;
+        finder.invalidate();
+        try { playView.setOptimizedImage(null); } catch (Throwable ignored) { }
+        releasePlayImage();
+        releaseDevImage();
+        devView.setImageBitmap(null);
+        releaseDevBitmap();
+        // Camera access was already relinquished on entry to playback. Keep blocking I/O off the UI.
+        new Thread(new Runnable() {
+            public void run() {
+                String error = "无法确认结果，请检查存储卡";
+                try {
+                    if (target.valid()) {
+                        if (target.copy) error = target.deleteCopy() ? null : "副本未删除，请检查存储卡";
+                        else error = SonyPhotoIndex.delete(getContentResolver(), entry, target.file);
+                    }
+                } catch (Throwable failure) { /* no retry and no direct fallback for a camera shot */ }
+                final String result = error;
+                // The ordinary handler queue is cleared on pause. Always clear the in-flight flag.
+                runOnUiThread(new Runnable() {
+                    public void run() { afterDelete(target, result); }
+                });
+            }
+        }, "photo-delete").start();
+    }
+
+    private void afterDelete(PlaybackFiles.Target target, String error) {
+        deleteRunning = false;
+        if (pausing) return;
+        dismissDelete();
+        if (!playback) {
+            if (camera == null && openCamera()) startShooting();
+        } else if (target.copy) {
+            showPhoto();
+        } else {
+            // Deleting a shot can renumber all Sony entries. Never reuse the old IDs.
+            loadIndex();
+            if (target.file.equals(knownPhoto) || target.file.equals(knownJpeg)) {
+                File dcim = new File(Environment.getExternalStorageDirectory(), "DCIM");
+                knownPhoto = newestPhoto(dcim);
+                knownJpeg = newestJpeg(dcim);
+            }
+            if (playFiles.isEmpty()) closePlayback(true);
+            else {
+                playIndex = Math.min(playIndex, playFiles.size() - 1);
+                showPhoto();
+            }
+        }
+        showMessage(error == null ? (target.copy ? "已删副本，保留原片" : "已删原片  " + target.file.getName()) : error);
+    }
+
     private boolean onPlaybackKey(int scan) {
+        if (handleDelete(scan)) return true;
         if (darkMenuOpen) {
             switch (scan) {
                 case ScalarInput.ISV_KEY_UP:
@@ -1857,12 +2001,14 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
                 return true;
             case ScalarInput.ISV_KEY_DELETE:
             case ScalarInput.ISV_KEY_SK2:
-                if (darkFilm != null) {
+                if (darkFilm != null || darkMenuOpen) {
                     darkFilm = null;
                     darkLook = null;
                     closeDarkMenu();
+                    showDeveloped = true;
                     showPhoto();
-                }
+                    showMessage("已退出试色");
+                } else beginDelete();
                 return true;
             case ScalarInput.ISV_KEY_PLAY:
             case ScalarInput.ISV_KEY_S1_1:
@@ -1888,7 +2034,11 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
 
     private void showPhoto() {
         previewGen++;
-        String data = playFiles.get(playIndex);
+        displayed = null;
+        displayedLabel = null;
+        String data = playFiles.get(playIndex).data;
+        String folder = null;
+        boolean originalShown = false;
         OptimizedImage img = null;
         String info = "";
         int orientation = 1;
@@ -1910,31 +2060,36 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
                 orientation = ci.getAttributeInt(AvindexContentInfo.TAG_ORIENTATION, 1);
                 // playback hands out avindex:// ids; the file name comes from the photo's info
                 name = ci.getAttribute(AvindexContentInfo.TAG_DCF_TBL_FILE_NAME);
+                folder = ci.getAttribute(AvindexContentInfo.TAG_DCF_TBL_DIR_NAME);
             }
             playView.setDisplayType(OptimizedImageView.DisplayType.DISPLAY_TYPE_CENTER_INNER);
             playView.setOptimizedImage(img);
+            originalShown = img != null;
         } catch (Throwable t) {
             log("showPhoto failed: " + t);
         }
         releasePlayImage();
         playImage = img;
-        if (name == null || name.length() == 0) {
+        if (name == null || name.length() == 0 || folder == null) {
             try {
                 AvindexContentInfo full = AvindexStore.Images.Media.getImageInfo(data);
-                if (full != null) name = full.getAttribute(AvindexContentInfo.TAG_DCF_TBL_FILE_NAME);
+                if (full != null) {
+                    if (name == null || name.length() == 0) name = full.getAttribute(AvindexContentInfo.TAG_DCF_TBL_FILE_NAME);
+                    folder = full.getAttribute(AvindexContentInfo.TAG_DCF_TBL_DIR_NAME);
+                }
             } catch (Throwable t) {
                 log("file name lookup failed: " + t);
             }
         }
         if (name == null || name.length() == 0) name = new File(data).getName();
-        File devDir = new File(new File(Environment.getExternalStorageDirectory(), "FILMSIMC"), "DEV");
-        File dev = Developer.newestCopy(devDir, name);
+        File card = Environment.getExternalStorageDirectory();
+        File original = PlaybackFiles.find(card, folder, name);
+        playFile = PlaybackFiles.jpegIfPaired(original);
+        File dev = copies.newestCopy(playFile);
         boolean hasDev = dev != null;
-        if (dev == null) dev = new File(devDir, Developer.outName(name) + ".JPG");
         playName = name;
         playOrientation = orientation;
         playExif = info;
-        playFile = findPhoto(name);
         // while a film is being tried the original shows first, then the preview replaces it
         boolean previewing = darkFilm != null && showDeveloped;
         if (!hasDev || !showDeveloped || previewing) {
@@ -1982,6 +2137,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
             if (img != null) {
                 try {
                     playView.setOptimizedImage(img);
+                    originalShown = true;
                 } catch (Throwable t) {
                     log("re-show original failed: " + t);
                 }
@@ -1999,7 +2155,15 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
             previewWorker.request(playFile, playOrientation, new FilmLook(ramp, IDENTITY, 100), ++previewGen);
             via = "embedded preview";
         }
-        log("playback " + name + " | copy " + dev.getName() + " exists " + hasDev + " shown " + devShown + " " + via);
+        if (devShown) {
+            displayed = new PlaybackFiles.Target(card, playFile, dev);
+            displayedLabel = copies.label(playFile, dev);
+        } else if (originalShown && original != null) {
+            // A failed copy decode must never turn a request to delete the copy into an original deletion.
+            if (!hasDev || !showDeveloped) displayed = new PlaybackFiles.Target(card, original, original);
+            displayedLabel = shotFilms.get(PlaybackFiles.stamp(original));
+            if (displayedLabel == null) displayedLabel = shotFilms.get(name.toUpperCase(Locale.US));
+        }
         playHasDev = hasDev;
         playDevShown = devShown;
         refreshPlayInfo();
@@ -2015,39 +2179,22 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
         boolean preview = darkFilm != null && showDeveloped;
         ui.brand = preview ? "预览    " + FilmNames.brand(darkFilm.brand)
                 : darkFilm == null && playDevShown ? "显影副本" : "原片";
-        String used = shotFilms.get(playName.toUpperCase());
-        ui.title = preview ? displayFilm(darkFilm) : used == null ? "" : used;
+        ui.title = preview ? displayFilm(darkFilm) : displayedLabel == null ? "无胶片记录" : displayedLabel;
         ui.strength = preview ? darkStrength + "%" : "";
         ui.playCount = (playIndex + 1) + "/" + playFiles.size();
-        ui.playLine = playName + "    " + playExif;
+        ui.playLine = (playDevShown && !preview && displayed != null ? displayed.file.getName() : playName) + "    " + playExif;
         if (darkFilm != null) {
             ui.playKeys = body.compact ? "上下换胶片    DISP 对比    Fn 调强度    中心键存副本"
                     : "上下换胶片    C1 对比    C2 强度    中心键存副本    Fn 菜单";
         } else {
             String compare = body.compact ? "DISP 对比    " : "C1 对比    ";
-            ui.playKeys = "左右翻页    上下试色    " + (playHasDev ? compare : "") + "Fn 选胶片    回放键返回";
+            ui.playKeys = "左右翻页    上下试色    " + (playHasDev ? compare : "") + "Fn 选胶片    "
+                    + (playDevShown ? "删除键删副本" : "删除键删原片");
         }
         finder.invalidate();
     }
 
     // ---------------- darkroom ----------------
-
-    /** Finds a photo's file under DCIM. A RAW with a JPEG beside it gives the JPEG, which has the full picture. */
-    private static File findPhoto(String name) {
-        File[] dirs = new File(Environment.getExternalStorageDirectory(), "DCIM").listFiles();
-        if (dirs == null || name == null) return null;
-        for (File d : dirs) {
-            File f = new File(d, name);
-            if (!f.isFile()) continue;
-            int dot = name.lastIndexOf('.');
-            if (dot > 0 && name.toUpperCase().endsWith(".ARW")) {
-                File jpeg = new File(d, name.substring(0, dot) + ".JPG");
-                if (jpeg.isFile()) return jpeg;
-            }
-            return f;
-        }
-        return null;
-    }
 
     private void stepDarkFilm(int dir) {
         // Keep the current shooting look for the first preview. Later steps match the live wheel.
@@ -2205,7 +2352,17 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
         opt.sample = raw ? 1 : largeCopy ? 2 : 4;
         opt.monochrome = darkFilm != null && "Black & white".equals(darkFilm.type);
         opt.seed = playFile.getName().hashCode() * 31L + System.currentTimeMillis();
-        String out = developer.addCopy(playFile, opt);
+        String label = darkFilm == null ? displayedLabel : FilmNames.brand(darkFilm.brand) + " "
+                + displayFilm(darkFilm) + " " + darkStrength + "%";
+        if (darkFilm == null && playDevShown) {
+            label = shotFilms.get(PlaybackFiles.stamp(playFile));
+            if (label == null) label = shotFilms.get(playName.toUpperCase(Locale.US));
+        }
+        String out = developer.addCopy(playFile, opt, label == null ? "无胶片记录" : label);
+        if (out == null) {
+            showMessage("副本已满，未覆盖已有文件");
+            return;
+        }
         log("darkroom copy " + playFile.getName() + " -> " + out + " film " + (darkFilm == null ? "none" : darkFilm.name) + " " + darkStrength + "%");
         showMessage("正在保存  " + out + ".JPG" + (raw ? "    来自 RAW 预览图" : ""));
     }
@@ -2387,7 +2544,13 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
                 String line;
                 while ((line = br.readLine()) != null) {
                     String[] parts = line.split("\t");
-                    if (parts.length >= 2) map.put(parts[0].toUpperCase(), parts[1]);
+                    if (parts.length >= 2 && !"?".equals(parts[0])) {
+                        String legacy = parts[0].toUpperCase(Locale.US);
+                        if (parts.length >= 4) {
+                            map.put(parts[3], parts[1]);
+                            map.remove(legacy);
+                        } else map.put(legacy, parts[1]);
+                    }
                 }
             } finally {
                 br.close();
@@ -2425,6 +2588,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         int scan = event.getScanCode();
         log("down " + scan + " code " + keyCode + " rep " + event.getRepeatCount() + " t " + event.getEventTime() + " menu " + menuOpen);
+        if (deleteRunning || (confirmation != null && event.getRepeatCount() > 0)) return true;
         if (isToggleKey(scan)) {
             // holding a button a moment too long repeats it, which closed and reopened the menu
             long now = event.getEventTime();
@@ -2609,7 +2773,12 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
                 return true;
             case ScalarInput.ISV_KEY_MENU:
             case ScalarInput.ISV_KEY_SK1:
-                if (playback) closePlayback(true);
+                if (deleteRunning) {
+                    if (ui.deleteSlow) finish();
+                    return true;
+                }
+                if (playback && confirmation != null) dismissDelete();
+                else if (playback) closePlayback(true);
                 else if (menuOpen) closeMenu();
                 else exitApp();
                 return true;

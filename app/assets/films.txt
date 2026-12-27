@@ -8,6 +8,16 @@
 363.bin|Vivid|Leica|Colour|-1.0
 364.bin|Contrasty Monochrome|Leica|Black & white|-1.0
 365.bin|M Street|Leica|Colour|-1.0
+366.bin|GR Positive Film|Ricoh|Colour|-1.0
+367.bin|GR Negative Film|Ricoh|Colour|-1.0
+368.bin|GR Hi-Contrast B&W|Ricoh|Black & white|-1.0
+369.bin|GR Cinema Yellow|Ricoh|Colour|-1.0
+370.bin|GR Cinema Green|Ricoh|Colour|-1.0
+371.bin|GR Bleach Bypass|Ricoh|Colour|-1.0
+372.bin|GR Retro|Ricoh|Colour|-1.0
+373.bin|GR Cross Processing|Ricoh|Colour|-1.0
+374.bin|GR Soft Monotone|Ricoh|Black & white|-1.0
+375.bin|GR Hard Monotone|Ricoh|Black & white|-1.0
 156.bin|X-Trans Reala Ace|Fujifilm|Colour|-1.0
 155.bin|X-Trans Eterna|Fujifilm|Colour|-1.0
 127.bin|X-Trans Acros|Fujifilm|Black & white|7.2

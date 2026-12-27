@@ -10,10 +10,10 @@ import tempfile
 from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 from test_models import ROOT, model_ids, test
 
-VERSION = '1.11.0-cn.3'
+VERSION = '1.11.0-cn.5'
 NAME = 'FilmSim-CN-' + VERSION
 BASE = ROOT / 'app' / (NAME + '.apk')
-OUT = ROOT / 'build' / 'release'
+OUT = ROOT / 'build' / 'release-cn5'
 KEYS = Path(os.getenv('FILMSIM_KEYS', Path.home()/'.local/share/filmsim-cn/signing'))
 SDK = Path(os.getenv('ANDROID_SDK_ROOT', Path.home()/'Android/Sdk'))
 BT = Path(os.getenv('BT', SDK/'build-tools/36.0.0'))
@@ -29,8 +29,8 @@ def verify(apk, model):
         assert len(set(z.namelist()))==len(z.namelist())
         assert z.read(TARGET)==(model+'\n').encode()
         assert z.read('classes.dex').startswith(b'dex\n035\0')
-        assert len(z.read('assets/films.txt').splitlines())==366
-        assert len([p for p in z.namelist() if p.startswith('assets/films/')])==366
+        assert len(z.read('assets/films.txt').splitlines())==376
+        assert len([p for p in z.namelist() if p.startswith('assets/films/')])==376
         assert z.read('assets/COPYING.txt')==(ROOT/'LICENSE').read_bytes()
         common={p:sha256(z.read(p)).digest() for p in z.namelist() if not p.startswith('META-INF/') and p!=TARGET}
     return identity,common
@@ -70,19 +70,23 @@ def main():
         for p in files:
             z.write(p,p.name,ZIP_STORED)
         z.writestr('SHA256SUMS.txt',checks(files),ZIP_DEFLATED)
-        for doc in ['README.md','使用说明.md','LICENSE','app/assets/NOTICE.txt','docs/models.md']:
+        for doc in ['README.md','使用说明.md','LICENSE','app/assets/NOTICE.txt','docs/models.md','docs/LUT.md','BUILD.md',
+                    'preview/README.md','preview/ricoh.png','preview/ricoh-fn.png',
+                    'preview/playback-copy.png','preview/delete-confirm.png',
+                    'preview/compact.png','preview/live-fn.png','preview/styles.png']:
             z.write(ROOT/doc,doc,ZIP_DEFLATED)
     with ZipFile(archive) as z:
         assert z.testzip() is None and all(z.read(p.name)==p.read_bytes() for p in files)
     auto=OUT/BASE.name
     shutil.copyfile(BASE,auto)
     downloads=[auto,archive]+files
-    lut=ROOT/'build/luts/FilmSim-CN-10-LUTs.zip'
-    if lut.exists():
+    for name in ('FilmSim-CN-10-LUTs.zip','FilmSim-CN-Ricoh-10-LUTs.zip'):
+        lut=ROOT/'build/luts'/name
+        if not lut.exists(): continue
         shutil.copyfile(lut,OUT/lut.name)
         downloads.append(OUT/lut.name)
     (OUT/'SHA256SUMS.txt').write_text(checks(downloads),encoding='utf-8')
-    print('PASS: universal and 25 targeted APKs. v1/API 10, signer, alignment, model, DEX and 366 profiles checked.')
+    print('PASS: universal and 25 targeted APKs. v1/API 10, signer, alignment, model, DEX and 376 profiles checked.')
     print('Certificate SHA-256:',baseline[0])
     print('Output:',OUT)
 

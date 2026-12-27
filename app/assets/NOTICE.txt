@@ -1,5 +1,5 @@
 Film Sim CN · 胶片模拟中文版
-2026-12-27 · 1.11.0-cn.3
+2026-12-27 · 1.11.0-cn.5
 
 This is an independent modification of Film Sim v1.11.0 by jegly.
 Original source: https://github.com/jegly/sonyalpha-film/tree/v1.11.0
@@ -9,7 +9,9 @@ the APK and LICENSE in the source tree. Distributed without warranty.
 
 Changes by the Film Sim CN project: Simplified Chinese UI, viewfinder
 layout, separate package and storage directory, camera model profiles,
-film menu order and seven additional interpretations of camera looks.
+film menu order, seventeen additional interpretations of camera looks,
+playback file and film information, and separate deletion controls for
+originals and developed copies with a confirmation step.
 The original 359 binary presets remain unchanged. The new looks are
 independent designs and do not contain manufacturer camera profiles.
 

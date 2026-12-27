@@ -53,9 +53,9 @@ public class FilmLibrary {
         public final int[] matrix = new int[9];
     }
 
-    // CN.2: preserve the first three series and the ten most accessible wheel positions.
-    static final int FRONT_SERIES = 3;
-    private static final int FRONT_LOOKS = 10;
+    // Keep the original ten quick picks and the next ten GR looks ahead of card LUTs.
+    static final int FRONT_SERIES = 4;
+    private static final int FRONT_LOOKS = 20;
     private final List<Film> films = new ArrayList<Film>();
     private final List<String> brands = new ArrayList<String>();
 

@@ -18,6 +18,8 @@ final class FinderLayout {
     String status = "", brand = "", title = "", strength = "";
     String[] exposure = new String[0];
     String playLine = "", playKeys = "", playCount = "", message = "";
+    String deleteName = "";
+    boolean deleteCopy, deleteSelected, deleting, deleteSlow;
     String[] labels, values, details;
     String hints = "", credit = "";
     int selected;
@@ -69,7 +71,14 @@ final class FinderLayout {
     }
 
     void draw(Pen pen, float width, float height) {
-        boolean menu = labels != null;
+        if (playback && deleting) {
+            pen.rect(PANEL, 0, 0, width, height);
+            centre(pen, WHITE, deleteSlow ? "仍在等待机身，请勿重复删除" : "正在删除，请不要关机", width / 2, height / 2, 23);
+            if (deleteSlow) centre(pen, GREY, "MENU 退出后请在机身回放核对", width / 2, height / 2 + 40, 19);
+            return;
+        }
+        boolean confirmDelete = playback && deleteName != null && deleteName.length() != 0;
+        boolean menu = labels != null && !confirmDelete;
         // On playback and in the Fn panel, avoid repeating the film and the exposure.
         boolean showName = (visible || playback) && (!menu || selected > 2);
         boolean top = showName || status.length() != 0 || (menu && credit.length() != 0);
@@ -89,7 +98,12 @@ final class FinderLayout {
             pen.rect(PANEL, 0, height - 62, width, 62);
             float end = right(pen, ORANGE, playCount, width - SIDE, height - 45, 17);
             fit(pen, WHITE, playLine, SIDE, height - 45, end - SIDE, 18, false);
-            fit(pen, GREY, playKeys, SIDE, height - 16, width - 2 * SIDE, 17, false);
+            String keys = confirmDelete ? "左右选择    中心键确认    MENU 取消" : playKeys;
+            fit(pen, GREY, keys, SIDE, height - 16, width - 2 * SIDE, 17, false);
+            if (confirmDelete) {
+                drawDelete(pen, width, height);
+                return; // Keep transient save notices off the confirmation.
+            }
         } else if (visible && exposure.length > 0) {
             pen.rect(BAR, 0, height - 36, width, 36);
             float size = 20, len;
@@ -113,6 +127,31 @@ final class FinderLayout {
             pen.rect(0xed101316, x, y - 17, span, 34);
             fit(pen, WHITE, message, x + 13, y, span - 26, 18, false);
         }
+    }
+
+    private static void centre(Pen pen, int colour, String text, float x, float y, float size) {
+        pen.write(colour, text, x - pen.measure(text, size) / 2, y, size);
+    }
+
+    private void drawDelete(Pen pen, float w, float h) {
+        // Centre the question between the 36-unit top and 62-unit bottom strips.
+        float x = w / 2, y = (h - 26) / 2;
+        float half = 210;
+        String action = deleteCopy ? "删除副本" : "删除原片";
+        String warning = deleteCopy ? "删除后无法恢复，原片会保留" : "原片无法恢复，已存副本会保留";
+        pen.rect(0x55000000, 0, 36, w, h - 98);
+        pen.rect(0xff101316, x - half, y - 86, 2 * half, 172);
+        centre(pen, WHITE, action + "？", x, y - 60, 21);
+        // Never elide the extension or last digits of a deletion target.
+        float size = 25;
+        float span = pen.measure(deleteName, size);
+        if (span > 2 * (half - SIDE)) size *= 2 * (half - SIDE) / span;
+        centre(pen, WHITE, deleteName, x, y - 21, size);
+        centre(pen, GREY, warning, x, y + 16, 18);
+        pen.rect(0xff31363b, x - half, y + 42, 2 * half, 44);
+        pen.rect(ORANGE, deleteSelected ? x : x - half, y + 42, half, 44);
+        centre(pen, deleteSelected ? WHITE : INK, "取消", x - half / 2, y + 64, 21);
+        centre(pen, deleteSelected ? INK : WHITE, action, x + half / 2, y + 64, 21);
     }
 
     private void drawMenu(Pen pen, float w, float h) {

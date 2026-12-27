@@ -50,17 +50,15 @@ public class Developer {
     private static class Job {
         final File src;
         final Develop.Options opt;
-        final String out;
+        final String out, label;
 
-        Job(File src, Develop.Options opt, String out) {
+        Job(File src, Develop.Options opt, String out, String label) {
             this.src = src;
             this.opt = opt;
             this.out = out;
+            this.label = label;
         }
     }
-
-    /** Second letter of a copy's name: V for the first copy, then 2-9 and A-Z for further versions. */
-    private static final String SLOTS = "V23456789ABCDEFGHJKLMNPQRSTUWXYZ";
 
     private final LinkedList<Job> queue = new LinkedList<Job>();
     private volatile boolean cancelled;
@@ -76,33 +74,15 @@ public class Developer {
         cleanTemp();
     }
 
-    /** The copy made right after a shot: always DVnnnnn.JPG. */
-    public synchronized void add(File jpeg, Develop.Options opt) {
-        String out = outName(jpeg.getName());
-        if (queued(out)) return;
-        enqueue(new Job(jpeg, opt, out));
-    }
-
-    /** A copy asked for in playback (JPEG or RAW). Each one gets its own name, which is returned. */
-    public synchronized String addCopy(File photo, Develop.Options opt) {
-        String out = null;
-        for (int i = 0; i < SLOTS.length(); i++) {
-            out = outName(photo.getName(), SLOTS.charAt(i));
-            if (!new File(outDir, out + ".JPG").exists() && !queued(out)) break;
+    /** Reserve a free slot even for automatic development. Never replace an earlier copy. */
+    public synchronized String addCopy(File photo, Develop.Options opt, String label) {
+        for (int i = 0; i < PlaybackFiles.SLOTS.length(); i++) {
+            String out = PlaybackFiles.outName(photo.getName(), PlaybackFiles.SLOTS.charAt(i));
+            if (new File(outDir, out + ".JPG").exists() || queued(out)) continue;
+            enqueue(new Job(photo, opt, out, label));
+            return out;
         }
-        enqueue(new Job(photo, opt, out));
-        return out;
-    }
-
-    /** The newest copy of a photo, or null when it has none. */
-    public static File newestCopy(File outDir, String photo) {
-        File best = null;
-        for (int i = 0; i < SLOTS.length(); i++) {
-            File f = new File(outDir, outName(photo, SLOTS.charAt(i)) + ".JPG");
-            if (f.isFile()) best = f;
-            else if (i > 0) break;
-        }
-        return best;
+        return null;
     }
 
     private boolean queued(String out) {
@@ -210,8 +190,12 @@ public class Developer {
             if (!ok) tmp.delete();
             if (preview != null) preview.delete();
         }
-        done.delete();
-        if (!tmp.renameTo(done)) throw new IOException("could not rename " + tmp.getName());
+        if (done.exists() || !tmp.renameTo(done)) {
+            tmp.delete();
+            throw new IOException("could not save " + done.getName());
+        }
+        try { PlaybackFiles.record(job.src, done, job.label); }
+        catch (IOException ignored) { /* The JPEG is complete even if the card cannot store its label. */ }
         return done;
     }
 
@@ -467,21 +451,6 @@ public class Developer {
             }
         }
         if (cancelled) throw new IOException("cancelled");
-    }
-
-    /** 8.3-safe output name: "DV" plus the photo's number, e.g. JES05218.JPG -> DV05218. */
-    static String outName(String photo) {
-        return outName(photo, 'V');
-    }
-
-    static String outName(String photo, char slot) {
-        StringBuilder digits = new StringBuilder();
-        for (char c : photo.toCharArray()) {
-            if (c == '.') break;
-            if (Character.isDigit(c)) digits.append(c);
-        }
-        String d = digits.length() > 6 ? digits.substring(digits.length() - 6) : digits.toString();
-        return "D" + slot + (d.length() > 0 ? d : "0");
     }
 
     private void cleanTemp() {

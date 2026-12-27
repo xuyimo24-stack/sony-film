@@ -10,12 +10,14 @@
 python3 tools/cn/pack_films.py unpack
 python3 tools/cn/test_order.py
 python3 tools/cn/test_models.py
+python3 tools/cn/test_playback.py
+python3 tools/cn/test_sony_index.py
 bash preview/render.sh
 ```
 
-`app/films.zip` 保存 366 份机内曲线和颜色矩阵，`app/assets/films.txt` 决定显示顺序。`unpack` 检查文件名、数量、格式和已有文件内容，只补齐 `app/assets/films/` 中缺少的文件。遇到不同内容时会停下，保留本地改动。`check` 仅核对，`pack` 将本地配方按固定顺序、时间和权限重新打包。构建和预览脚本都会自动执行 `unpack`。
+`app/films.zip` 保存 376 份机内曲线和颜色矩阵，`app/assets/films.txt` 决定显示顺序。`unpack` 检查文件名、数量、格式和已有文件内容，只补齐 `app/assets/films/` 中缺少的文件。遇到不同内容时会停下，保留本地改动。`check` 仅核对，`pack` 将本地配方按固定顺序、时间和权限重新打包。构建和预览脚本都会自动执行 `unpack`。
 
-`test_order.py` 校验选择顺序、收藏、自定义 LUT 和七款新风格的强度。`test_models.py` 在电脑上模拟机型识别与专版匹配。界面预览见 [preview](preview/README.md)。这些检查无法替代机身试拍。
+`test_order.py` 校验选择顺序、收藏、自定义 LUT 和十七款新风格的强度。`test_models.py` 在电脑上模拟机型识别与专版匹配。`test_playback.py` 使用临时目录模拟存储卡，检查副本删除、文件名、配方记录和确认状态。`test_sony_index.py` 模拟索尼媒体接口，检查单张删除与多种拒绝情形。界面预览见 [preview](preview/README.md)。这些检查无法替代机身试拍。
 
 ## 构建通用 APK
 
@@ -29,22 +31,22 @@ bash app/build.sh
 
 首次执行 `build_stubs.py` 会联网取得固定版本的 [OpenMemories-Framework 接口声明](https://github.com/ma1co/OpenMemories-Framework/tree/f8df3504d8684433a331ee869e64f67cc8be9730/stubs/src/main/jasmin) 和 [Jasmin 2.4](https://sourceforge.net/projects/jasmin/files/jasmin/jasmin-2.4/)。脚本校验提交和压缩包摘要，将 322 个接口类编译为 `tools/sony-sdk/sony-stubs.jar`。如已有相同依赖，可用 `SONY_STUBS` 指向 JAR 的绝对路径并跳过这一步。JAR 只供编译器使用，相机运行时提供接口实现。
 
-通用版使用 `app/assets/target-body.txt` 中的 `AUTO`，输出到 `app/FilmSim-CN-1.11.0-cn.3.apk`。构建脚本执行对齐、v1 签名和 API 10 签名验证。首次构建会在仓库外生成本地签名材料。自编译版和发布版签名不同，不能直接相互覆盖。后续自行升级应保留并沿用自己的签名，勿上传私钥或口令。发布包与自行构建的 APK 摘要可能不同。
+通用版使用 `app/assets/target-body.txt` 中的 `AUTO`，输出到 `app/FilmSim-CN-1.11.0-cn.5.apk`。构建脚本执行对齐、v1 签名和 API 10 签名验证。首次构建会在仓库外生成本地签名材料。自编译版和发布版签名不同，不能直接相互覆盖。后续自行升级应保留并沿用自己的签名，勿上传私钥或口令。发布包与自行构建的 APK 摘要可能不同。
 
 机型专版与通用版沿用同一包名和代码。专版的 `target-body.txt` 写入单个机身型号，启动时要求匹配。通用版按内置机型表自动选择。
 
-通用版完成后，可运行以下命令，生成前十款桌面 LUT，再把 25 个机型专版、通用版、LUT 及 SHA-256 清单整理到 `build/release/`。专版工具会逐包检查签名证书、API 10 验签、对齐和除目标型号外的载荷一致性。
+通用版完成后，可运行以下命令，生成原前十款及理光 GR 十款桌面 LUT，再把 25 个机型专版、通用版、LUT 及 SHA-256 清单整理到 `build/release-cn5/`。专版工具会逐包检查签名证书、API 10 验签、对齐和除目标型号外的载荷一致性。
 
 ```sh
-python3 tools/cn/export_luts.py
+python3 tools/cn/export_luts.py --pack all
 python3 tools/cn/build_models.py
 ```
 
-可用 `python3 tools/sony-sdk/compare_api.py 基准.apk 候选.apk` 比较两个 APK 的 DEX 版本及 Sony 接口引用。接口有变化时脚本会输出差异并以非零状态退出。与上游 1.11.0 相比，中文版新增了机型识别、JPEG 格式读取以及两项实时调色能力查询，相关引用需结合 [BodyProfile.java](app/src/com/filmsim/cn/BodyProfile.java) 检查。
+可用 `python3 tools/sony-sdk/compare_api.py 基准.apk 候选.apk` 比较两个 APK 的 DEX 版本及 Sony 接口引用。接口有变化时脚本会输出差异并以非零状态退出。与上游 1.11.0 相比，中文版新增了机型识别、JPEG 格式读取、两项实时调色能力查询和回放管理。请结合 [BodyProfile.java](app/src/com/filmsim/cn/BodyProfile.java) 和 [FilmSimActivity.java](app/src/com/filmsim/cn/FilmSimActivity.java) 检查接口差异。
 
 ## 更新或重建配方
 
-常规编译直接使用仓库中的 `app/films.zip`。修改 [styles.py](tools/cn/styles.py) 中的七款风格或排序时，按以下顺序操作。
+常规编译直接使用仓库中的 `app/films.zip`。修改 [styles.py](tools/cn/styles.py) 中的十七款风格或排序时，按以下顺序操作。
 
 ```sh
 python3 tools/cn/pack_films.py unpack

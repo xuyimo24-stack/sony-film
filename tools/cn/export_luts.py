@@ -1,4 +1,5 @@
-"""Export the ten quick looks as 33-point desktop .cube files. Requires JDK 17."""
+"""Export quick picks or Ricoh-style looks as 33-point desktop .cube files. Requires JDK 17."""
+import argparse
 from hashlib import sha256
 from pathlib import Path
 from subprocess import run
@@ -8,7 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "app/src/com/filmsim/cn"
 ASSETS = ROOT / "app/assets"
-DEST = ROOT / "build/luts/FilmSim-CN-10-LUTs.zip"
+OUTPUT = ROOT / "build/luts"
 NAMES = [
     ("153.bin", "01_Fuji_NC_Classic_Neg"),
     ("132.bin", "02_Fuji_CC_Classic_Chrome"),
@@ -22,6 +23,24 @@ NAMES = [
     ("365.bin", "10_Leica_M_Street"),
 ]
 
+RICOH = [
+    ("366.bin", "01_Ricoh_GR_Positive_Film"),
+    ("367.bin", "02_Ricoh_GR_Negative_Film"),
+    ("368.bin", "03_Ricoh_GR_Hi_Contrast_BW"),
+    ("369.bin", "04_Ricoh_GR_Cinema_Yellow"),
+    ("370.bin", "05_Ricoh_GR_Cinema_Green"),
+    ("371.bin", "06_Ricoh_GR_Bleach_Bypass"),
+    ("372.bin", "07_Ricoh_GR_Retro"),
+    ("373.bin", "08_Ricoh_GR_Cross_Processing"),
+    ("374.bin", "09_Ricoh_GR_Soft_Monotone"),
+    ("375.bin", "10_Ricoh_GR_Hard_Monotone"),
+]
+PACKS = {
+    "classic": (NAMES, "FilmSim-CN-10-LUTs.zip", "富士、哈苏与徕卡风格"),
+    "ricoh": (RICOH, "FilmSim-CN-Ricoh-10-LUTs.zip", "理光 GR 风格"),
+}
+MONO = {"364.bin", "368.bin", "374.bin", "375.bin"}
+
 # Compile only desktop-compatible application classes. Keep the original
 # integer math, rounding and clipping in FilmLook, with no parallel colour model.
 JAVA = r"""
@@ -34,7 +53,7 @@ class ExportLooks {
     static final int SIZE = 33, COUNT = SIZE*SIZE*SIZE, TEST = 16384;
     static int level(int i) { return Math.round(i * 255f / (SIZE-1)); }
 
-    static void export(File input, Path output) throws Exception {
+    static void export(File input, Path output, boolean mono) throws Exception {
         LutParams params = LutParams.load(input);
         FilmLook look = new FilmLook(params.gamma, params.matrix, 100);
         int[] grid = new int[COUNT];
@@ -57,7 +76,6 @@ class ExportLooks {
         // grid nodes plus independently chosen 8-bit colours between the nodes.
         Cube table = Cube.load(output.toFile());
         if (table.size != SIZE) throw new IOException("Wrong dimensions");
-        boolean mono = input.getName().equals("364.bin");
         int[] rgb = new int[COUNT+TEST];
         float[] x = new float[rgb.length*3], y = new float[x.length];
         Random rand = new Random(2026L);
@@ -74,14 +92,16 @@ class ExportLooks {
         table.sample(x,y);
         look.apply(rgb,0,rgb.length);
         int max=0, total=0;
+        boolean allGrey=true;
         for (int i=0; i<y.length; i++) {
             if (!(y[i]>=-1e-6 && y[i]<=1.000001)) throw new IOException("Out of range");
-            if (mono && y[i]!=y[i-i%3]) throw new IOException("Colour in monochrome");
+            if (y[i]!=y[i-i%3]) allGrey=false;
             int reference = (rgb[i/3]>>(16-8*(i%3)))&255;
             int error = Math.abs(Math.round(255*y[i])-reference);
             if (i<COUNT*3 && error!=0) throw new IOException("Grid mismatch at " + i);
             if (i>=COUNT*3) { max=Math.max(error,max); total+=error; }
         }
+        if (mono!=allGrey) throw new IOException("Unexpected monochrome result: " + name);
         double mae = total/(3.0*TEST);
         if (max>5 || mae>1) throw new IOException("Interpolation error " + max + " / " + mae);
         System.out.printf(Locale.ROOT,"%s grid=%d exact, random=%d MAE=%.4f max=%d%s%n",
@@ -89,18 +109,25 @@ class ExportLooks {
     }
 
     public static void main(String[] args) throws Exception {
-        for (int i=0; i<args.length; i+=2) export(new File(args[i]),Paths.get(args[i+1]));
+        for (int i=0; i<args.length; i+=3)
+            export(new File(args[i]),Paths.get(args[i+1]),Boolean.parseBoolean(args[i+2]));
     }
 }
 """
 
 
-def main():
-    index = (ASSETS / "films.txt").read_text(encoding="utf-8").splitlines()
-    if [line.split("|")[0] for line in index[:10]] != [key for key, _ in NAMES]:
-        raise ValueError("Review the current quick looks before exporting with these names")
-    DEST.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=DEST.parent) as work:
+def export_pack(pack):
+    names, archive_name, title = PACKS[pack]
+    dest = OUTPUT / archive_name
+    index = [line.split("|") for line in
+             (ASSETS / "films.txt").read_text(encoding="utf-8").splitlines() if line]
+    selected = [row for row in index if row[2] == "Ricoh"] if pack == "ricoh" else index[:10]
+    if [row[0] for row in selected] != [key for key, _ in names]:
+        raise ValueError("Review the film names and order before exporting: " + pack)
+    if any((row[0] in MONO) != (row[3] == "Black & white") for row in selected):
+        raise ValueError("Unexpected monochrome flags in films.txt")
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=OUTPUT) as work:
         tmp = Path(work)
         harness = tmp / "ExportLooks.java"
         harness.write_text(JAVA, encoding="utf-8")
@@ -108,22 +135,27 @@ def main():
              SRC / "Cube.java", SRC / "LutParams.java", harness], check=True)
         files = {}
         args = []
-        for key, label in NAMES:
+        for key, label in names:
             path = tmp / (label + ".cube")
-            args.extend((ASSETS / "films" / key, path))
+            args.extend((ASSETS / "films" / key, path, str(key in MONO)))
             files[path.name] = path
         run(["java", "-cp", tmp, "ExportLooks", *args], check=True)
         # Reject duplicate tables even if their titles differ.
         tables = {sha256(p.read_bytes().split(b"\n", 1)[1]).digest() for p in files.values()}
         if len(tables) != 10:
             raise ValueError("Expected ten distinct LUTs")
+        readme = tmp / "README.md"
+        guide = (ROOT / "docs/LUT.md").read_text(encoding="utf-8")
+        readme.write_text(guide.replace("桌面调色 LUT", "桌面调色 LUT · " + title, 1),
+                          encoding="utf-8")
         files.update({
-            "README.md": ROOT / "docs/LUT.md",
+            "README.md": readme,
             "licenses/GPL-3.0.txt": ROOT / "LICENSE",
-            "licenses/LICENSE-Film-Luts.txt": ASSETS / "LICENSE-Film-Luts.txt",
             "licenses/LICENSE-OpenMemoriesLUT.txt": ROOT / "tools/LICENSE-OpenMemoriesLUT.txt",
         })
-        archive = tmp / DEST.name
+        if pack == "classic":
+            files["licenses/LICENSE-Film-Luts.txt"] = ASSETS / "LICENSE-Film-Luts.txt"
+        archive = tmp / archive_name
         with ZipFile(archive, "w") as z:
             for name, path in files.items():
                 item = ZipInfo(name)
@@ -133,8 +165,17 @@ def main():
         with ZipFile(archive) as z:
             if any(z.read(name) != path.read_bytes() for name, path in files.items()):
                 raise IOError("ZIP verification failed")
-        archive.replace(DEST)
-    print(sha256(DEST.read_bytes()).hexdigest(), DEST.relative_to(ROOT))
+        archive.replace(dest)
+    print(sha256(dest.read_bytes()).hexdigest(), dest.relative_to(ROOT))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pack", choices=(*PACKS, "all"), default="classic",
+                        help="Select the original ten (default), the Ricoh ten, or both ZIPs")
+    pack = parser.parse_args().pack
+    for key in (PACKS if pack == "all" else [pack]):
+        export_pack(key)
 
 
 if __name__ == "__main__":

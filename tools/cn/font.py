@@ -5,7 +5,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 import sys
 app=Path(__file__).resolve().parents[2]/'app'
-texts = [p.read_text(encoding="utf8") for p in (app/"src").rglob("*.java") if p.name in ("FilmSimActivity.java", "FilmNames.java", "FinderLayout.java", "FinderView.java")]
+texts = [p.read_text(encoding="utf8") for p in (app/"src").rglob("*.java") if p.name in ("FilmSimActivity.java", "FilmNames.java", "FinderLayout.java", "FinderView.java", "SonyPhotoIndex.java", "PlaybackFiles.java")]
 texts += [(app/'assets/films.txt').read_text(),(app/'res/values/strings.xml').read_text()]
 chars=sorted(set(''.join(texts)) | {chr(k) for k in range(32,127)} | set('…，。！？【】“”‘’（）—、×－·'))
 chars=''.join(c for c in chars if ord(c)>=32)

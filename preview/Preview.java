@@ -25,7 +25,7 @@ import javax.imageio.ImageIO;
 /** Desktop only. Draw the app's actual overlay over a photo transformed by FilmLook. */
 public final class Preview {
     private static final Path ASSETS = Path.of("../app/assets");
-    private static final int COUNT = 366, FIRST_STYLE = 359;
+    private static final int COUNT = 376, FIRST_STYLE = 359, FIRST_GR = 366;
     private static final int W = 960, H = 640, STRENGTH = 75;
     private static final String CHOICE = "X-Trans Classic Neg";
     private static final Map<String,List<String>> groups = new LinkedHashMap<>();
@@ -120,10 +120,14 @@ public final class Preview {
         return frame(group, original, selection, false);
     }
     static FinderLayout frame(String group, String original, int selection, boolean compact) {
+        return frame(group, original, selection, compact, STRENGTH);
+    }
+
+    static FinderLayout frame(String group, String original, int selection, boolean compact, int strength) {
         FinderLayout ui = new FinderLayout();
         ui.brand = FilmNames.brand(group);
         ui.title = FilmNames.film(original);
-        ui.strength = STRENGTH + "%";
+        ui.strength = strength + "%";
         ui.exposure = new String[]{"A", "1/250", "F2.8", "ISO 400", "AWB", "+0.3 EV"};
         if (selection == -2) {
             ui.playback = true;
@@ -151,7 +155,24 @@ public final class Preview {
             if (selection == 4) keys += "    每次 100 K";
             if (selection >= 6 && selection <= 9) keys = "只处理副本，原片保留";
             if (selection == 7) keys = "按胶片感光度自动选择颗粒";
-            ui.menu(labels, values, details, selection, STRENGTH, keys + (compact ? "    MENU 收起" : "    Fn 收起"), credit);
+            ui.menu(labels, values, details, selection, strength, keys + (compact ? "    MENU 收起" : "    Fn 收起"), credit);
+        }
+        return ui;
+    }
+
+    private static FinderLayout review(String group, String film, boolean compact, boolean copy, boolean confirm) {
+        FinderLayout ui = new FinderLayout();
+        ui.playback = true;
+        ui.brand = copy ? "显影副本" : "原片";
+        ui.title = FilmNames.brand(group) + "  " + FilmNames.film(film) + "  100%";
+        String name = copy ? "DV00428.JPG" : "DSC00428.JPG";
+        ui.playLine = name + "    1/250   ISO 400";
+        ui.playKeys = "左右翻页    上下试色    " + (compact ? "DISP" : "C1")
+                + " 对比    Fn 选胶片    删除键" + (copy ? "删副本" : "删原片");
+        ui.playCount = "8/24";
+        if (confirm) {
+            ui.deleteName = name;
+            ui.deleteCopy = copy;
         }
         return ui;
     }
@@ -174,11 +195,14 @@ public final class Preview {
     }
 
     /** Repeat the same pixels at 1:1 so tone and colour are the only differences. */
-    static void styles(Path sample, Map<String, String> captions) throws IOException {
+    static void styles(Path sample, Map<String, String> captions, String output,
+                       int firstId, int columns, int blocks) throws IOException {
+        // Each two-row block starts with the same unmodified reference.
+        int blockSize = columns * 2;
         BufferedImage original = ImageIO.read(sample.toFile());
         int w = original.getWidth(), h = original.getHeight(), gap = 16, outside = 24, strip = 60;
-        BufferedImage out = new BufferedImage(2 * outside + 4 * w + 3 * gap,
-                2 * outside + 2 * (h + strip), BufferedImage.TYPE_INT_RGB);
+        BufferedImage out = new BufferedImage(2 * outside + columns * w + (columns - 1) * gap,
+                2 * outside + 2 * blocks * (h + strip), BufferedImage.TYPE_INT_RGB);
         Graphics2D g = out.createGraphics();
         g.setColor(new Color(0x151515));
         g.fillRect(0, 0, out.getWidth(), out.getHeight());
@@ -186,15 +210,17 @@ public final class Preview {
         g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
         g.setColor(new Color(0xf6f6f5));
         Set<Integer> outputs = new HashSet<>();
-        for (int i = 0; i < 8; i++) {
-            String file = (FIRST_STYLE + i - 1) + ".bin";
-            String label = i == 0 ? "原色" : captions.get(file);
+        int nextId = firstId;
+        for (int i = 0; i < blocks * blockSize; i++) {
+            boolean reference = i % blockSize == 0;
+            String file = reference ? null : nextId++ + ".bin";
+            String label = reference ? "原色" : captions.get(file);
             if (label == null || font.canDisplayUpTo(label) >= 0)
                 throw new AssertionError("Invalid style label " + file + ": " + label);
-            BufferedImage rgb = i == 0 ? original : photo(sample, ASSETS.resolve("films").resolve(file), 100);
-            if (!outputs.add(java.util.Arrays.hashCode(rgb.getRGB(0, 0, w, h, null, 0, w))))
+            BufferedImage rgb = reference ? original : photo(sample, ASSETS.resolve("films").resolve(file), 100);
+            if ((!reference || i == 0) && !outputs.add(java.util.Arrays.hashCode(rgb.getRGB(0, 0, w, h, null, 0, w))))
                 throw new AssertionError("Indistinguishable preview: " + label);
-            int x = outside + i % 4 * (w + gap), y = outside + i / 4 * (h + strip);
+            int x = outside + i % columns * (w + gap), y = outside + i / columns * (h + strip);
             g.drawImage(rgb, x, y, null);
             float pt = 27;
             while (font.deriveFont(pt).getStringBounds(label, g.getFontRenderContext()).getWidth() > w) pt--;
@@ -203,8 +229,9 @@ public final class Preview {
             g.drawString(label, x, y + h + 35);
         }
         g.dispose();
-        ImageIO.write(out, "png", new File("styles.png"));
-        System.out.println("PASS: " + sample.getFileName() + ", original + 7 distinct looks at 100%.");
+        ImageIO.write(out, "png", new File(output));
+        System.out.println("PASS: " + output + " from " + sample.getFileName() + ", original + "
+                + (outputs.size() - 1) + " distinct looks at 100%.");
     }
 
     private static BufferedImage render(BufferedImage photo, FinderLayout ui, String name) throws IOException {
@@ -241,15 +268,30 @@ public final class Preview {
                     : error < 10 ? "拟合度中" : "拟合度低");
             if (fields[1].equals(CHOICE)) lut = ASSETS.resolve("films").resolve(fields[0]);
         }
-        if (!new ArrayList<>(groups.keySet()).subList(0, 3).equals(List.of("Fujifilm", "Hasselblad", "Leica")))
+        if (!new ArrayList<>(groups.keySet()).subList(0, 4).equals(List.of("Fujifilm", "Hasselblad", "Leica", "Ricoh")))
             throw new AssertionError("Unexpected series order");
         List<String> fuji = groups.get("Fujifilm");
         if (fuji.size() != 63 || !fuji.subList(0, 3).stream().map(FilmNames::film).toList().equals(
                 List.of("NC 经典负片", "CC 经典正片", "NN 怀旧负片")))
             throw new AssertionError("Unexpected Fujifilm order or labels");
-        styles(Path.of("chelsea.png"), captions);
+        List<String> gr = groups.get("Ricoh");
+        List<String> names = List.of("正片", "负片", "高反差黑白", "电影黄", "电影绿",
+                "漂白旁路", "复古", "交叉冲洗", "柔调黑白", "硬调黑白");
+        if (!gr.stream().map(FilmNames::film).toList().equals(names))
+            throw new AssertionError("Unexpected Ricoh order or labels");
+        for (int i = 0; i < names.size(); i++) {
+            String file = (FIRST_GR + i) + ".bin";
+            if (!("理光 GR  " + names.get(i)).equals(captions.get(file)))
+                throw new AssertionError("Unexpected Ricoh asset: " + file);
+        }
+        styles(Path.of("chelsea.png"), captions, "styles.png", FIRST_STYLE, 4, 1);
+        styles(Path.of("chelsea.png"), captions, "ricoh.png", FIRST_GR, 3, 2);
         Path sample = Path.of(args.length == 0 ? "coffee.png" : args[0]);
         System.out.println("Sample: " + sample.getFileName() + ", " + lut + " at " + STRENGTH + "%");
+        BufferedImage positive = photo(sample, ASSETS.resolve("films").resolve(FIRST_GR + ".bin"), 100);
+        render(positive, frame("Ricoh", gr.get(0), 1, false, 100), "ricoh-fn");
+        render(positive, review("Ricoh", gr.get(0), false, true, false), "playback-copy");
+        render(positive, review("Ricoh", gr.get(0), false, true, true), "delete-confirm");
         BufferedImage photo = photo(sample, lut, STRENGTH);
         BufferedImage live = render(photo, frame("Fujifilm", CHOICE, -1), "live");
         BufferedImage fn = render(photo, frame("Fujifilm", CHOICE, 1), "fn");
@@ -271,10 +313,23 @@ public final class Preview {
                         pen.draw(frame(group.getKey(), film, scene, true));
                         checked += 2;
                     }
+                    for (boolean compact : new boolean[]{false, true}) {
+                        for (boolean copy : new boolean[]{false, true}) {
+                            pen.draw(review(group.getKey(), film, compact, copy, false));
+                            FinderLayout dialog = review(group.getKey(), film, compact, copy, true);
+                            pen.draw(dialog);
+                            dialog.deleteSelected = true;
+                            pen.draw(dialog);
+                            dialog.deleting = true;
+                            pen.draw(dialog);
+                            checked += 4;
+                        }
+                    }
                 }
             }
         }
         System.out.println("PASS: " + checked + " layouts, " + rows.size() + " films, " + sizes.length
-                + " sizes, two control schemes, live / darkroom / Fn selections 1-13. No clipped or overlapping text.");
+                + " sizes, two control schemes, live / darkroom / Fn selections 1-13 / original and copy playback"
+                + " / cancel or confirm deletion / busy. No clipped or overlapping text.");
     }
 }

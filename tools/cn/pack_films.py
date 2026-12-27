@@ -11,7 +11,7 @@ APP = Path(__file__).resolve().parents[2] / "app"
 ASSETS = APP / "assets"
 FILMS = ASSETS / "films"
 ARCHIVE = APP / "films.zip"
-NAMES = tuple(f"{i:02d}.bin" for i in range(366))
+NAMES = tuple(f"{i:02d}.bin" for i in range(376))
 SIZE = 4 * (1 + 1024 + 9)  # format version, gamma table, 3 x 3 matrix
 
 

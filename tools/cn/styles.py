@@ -1,4 +1,4 @@
-"""Create the seven original CN.2 looks and a stable quick-access order.
+"""Create the original CN.2 and CN.4 looks and a stable quick-access order.
 
 Desktop build step only. No downloads, vendor LUTs or camera firmware. Curves
 are authored in output-referred RGB like the app's built-in FilmLook model.
@@ -41,6 +41,41 @@ STYLES = [
     ('Leica', 'M Street',
      (8, 13, 24, 49, 84, 124, 162, 193, 216, 233, 246),
      (904, 151, -1,    87, 881, 50,    53, 184, 741)),
+    # Ricoh GR-inspired interpretations. Preserve previous filenames for favourites.
+    # A deeper toe and separated reds/greens for positive, a soft warm toe for negative.
+    ('Ricoh', 'GR Positive Film',
+     (3, 8, 19, 48, 84, 125, 166, 203, 229, 243, 251),
+     (1130, -87, -9,    -48, 1043, 27,    -52, 45, 1014)),
+    ('Ricoh', 'GR Negative Film',
+     (14, 22, 38, 68, 105, 141, 175, 203, 222, 233, 242),
+     (905, 174, -19,     76, 875, 68,      14, 214, 750)),
+    # Equal matrix rows produce neutral B&W. Midtone slope is steepest here.
+    ('Ricoh', 'GR Hi-Contrast B&W',
+     (0, 1, 5, 24, 72, 129, 184, 230, 248, 253, 255),
+     (275, 653, 96) * 3),
+    # Warm straw versus cool jade. Shoulder kept below clipping on neutral highlights.
+    ('Ricoh', 'GR Cinema Yellow',
+     (6, 10, 21, 48, 85, 126, 165, 198, 220, 234, 243),
+     (970, 130, -27,    45, 970, 19,    -73, 207, 809)),
+    ('Ricoh', 'GR Cinema Green',
+     (6, 12, 25, 53, 87, 122, 159, 193, 219, 234, 244),
+     (846, 87, 21,      24, 983, 55,    -51, 167, 918)),
+    ('Ricoh', 'GR Bleach Bypass',
+     (1, 4, 12, 39, 80, 131, 180, 218, 239, 248, 253),
+     (635, 303, 65,     142, 808, 72,    132, 350, 559)),
+    ('Ricoh', 'GR Retro',
+     (21, 30, 46, 78, 113, 146, 172, 194, 211, 222, 232),
+     (818, 262, -6,      73, 878, 53,     57, 260, 634)),
+    # Cross-channel rotation. Negative terms shift foliage and cyan without an overlay.
+    ('Ricoh', 'GR Cross Processing',
+     (6, 10, 22, 48, 88, 137, 180, 212, 231, 242, 250),
+     (1080, -198, 128,   79, 1048, -62,  -159, 244, 881)),
+    ('Ricoh', 'GR Soft Monotone',
+     (17, 26, 43, 77, 110, 142, 171, 196, 217, 231, 242),
+     (370, 511, 143) * 3),
+    ('Ricoh', 'GR Hard Monotone',
+     (1, 5, 15, 41, 76, 118, 161, 201, 230, 246, 254),
+     (215, 675, 134) * 3),
 ]
 FIRST = ('X-Trans Classic Neg', 'X-Trans Classic Chrome', 'X-Trans Nostalgic Neg')
 MORE_FUJI = ('X-Trans Reala Ace','X-Trans Eterna','X-Trans Acros','X-Trans Astia',
@@ -67,7 +102,7 @@ def curve(y):
 def build():
     index=ASSETS/'films.txt'
     prev=[r.split('|') for r in index.read_text().splitlines() if r]
-    old=[r for r in prev if r[2] not in ('Hasselblad','Leica')]
+    old=[r for r in prev if r[2] not in ('Hasselblad','Leica','Ricoh')]
     assert len(old)==359 and len({row[0] for row in old})==359
     byid={(r[2],r[1]):r for r in old}
     quick=[byid['Fujifilm',t] for t in FIRST]
@@ -83,13 +118,13 @@ def build():
         blob=pack('>1034i',1,*table,*m)
         assert len(blob)==4136
         (ASSETS/'films'/filename).write_bytes(blob)
-        generated.append([filename,title,group,'Black & white' if i==364 else 'Colour','-1.0'])
+        generated.append([filename,title,group,'Black & white' if m[:3]==m[3:6]==m[6:] else 'Colour','-1.0'])
         print(filename,group,title,sha256(blob).hexdigest()[:12])
     ordered=(quick+generated+popular+[r for r in rest if r[2]=='Fujifilm']+
              [r for r in rest if r[2]!='Fujifilm'])
-    assert len({(r[1],r[2]) for r in ordered})==len(ordered)==366
+    assert len({(r[1],r[2]) for r in ordered})==len(ordered)==376
     index.write_text(''.join('|'.join(row)+'\n' for row in ordered))
-    assert len({sha256((ASSETS/'films'/r[0]).read_bytes()).hexdigest() for r in generated})==7
+    assert len({sha256((ASSETS/'films'/r[0]).read_bytes()).hexdigest() for r in generated})==17
 
 if __name__=='__main__':
     build()
