@@ -1,0 +1,86 @@
+name: Verify and publish Film Sim CN 1.11.0-cn.3
+# One release only. Manual invocation by the owner on main.
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'xuyimo24-stack/sony-film-sim-cn' && github.actor == github.repository_owner && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Verify the exact, locally signed distribution in the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/bundle"
+          cd "$RUNNER_TEMP/bundle"
+          gh api "repos/$GITHUB_REPOSITORY/releases" > "$RUNNER_TEMP/releases.json"
+          jq -e '[.[] | select(.draft and (.name | startswith("Film Sim CN 1.11.0-cn.3 ")) and .author.login=="xuyimo24-stack")] | if length == 1 then .[0] else error("Expected exactly one cn.3 draft") end' "$RUNNER_TEMP/releases.json" > "$RUNNER_TEMP/draft.json"
+          cat > "$RUNNER_TEMP/inputs.sha256" <<'HASH'
+          a89f6ba122b86ae95b17bb3157b6534c8cedef0693f5fa0b91a09d8dc493bfcb  FilmSim-CN-1.11.0-cn.3-25-models.zip
+          6b17dc6f81071dbff6195245cf435c6b26d1a3b8e7ed191c45b5c5f0fcb0034e  FilmSim-CN-1.11.0-cn.3.apk
+          2ecec4f4e817a8951c71f7e0779bbbba0551398d51743dc706ab6d0499bb8418  FilmSim-CN-10-LUTs.zip
+          853a7fc96bd321a3ddeaca3895f7f527089e996f6770781be43265150cfaa049  FilmSim-CN-cn.3-source.zip
+          89293c47d49dd785614010d910ae397f4720bd8e7e108473fcf5b12150a36322  SHA256SUMS.txt
+          HASH
+          while read -r digest filename; do
+            id=$(jq -er --arg n "$filename" '.assets[] | select(.name==$n and .state=="uploaded") | .id' "$RUNNER_TEMP/draft.json")
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "$filename"
+          done < "$RUNNER_TEMP/inputs.sha256"
+          sha256sum -c "$RUNNER_TEMP/inputs.sha256"
+          unzip -q FilmSim-CN-1.11.0-cn.3-25-models.zip '*.apk'
+          sha256sum -c SHA256SUMS.txt
+          test "$(find . -name '*.apk' | wc -l)" = 26
+          test "$(unzip -Z -1 FilmSim-CN-10-LUTs.zip | grep -c '\.cube$')" = 10
+      - name: Check source tree and run model and colour tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/source"
+          cd "$RUNNER_TEMP/source"
+          python3 -m zipfile -e "$RUNNER_TEMP/bundle/FilmSim-CN-cn.3-source.zip" .
+          chmod +x app/build.sh preview/render.sh
+          git init -q
+          git add -A
+          test "$(git write-tree)" = "38cd775995247396ecc2d0be256e07bee2a62111"
+          git checkout-index -af --prefix="$GITHUB_WORKSPACE/"
+          cd "$GITHUB_WORKSPACE"
+          git add -A
+          python3 tools/cn/pack_films.py unpack
+          python3 tools/cn/test_models.py
+          python3 tools/cn/test_order.py
+          git diff --cached --stat
+      - name: Publish verified project sources and per-model downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          rid=$(jq -er .id "$RUNNER_TEMP/draft.json")
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified Film Sim CN 1.11.0-cn.3 sources, build tools and camera guides"
+            git push origin HEAD:main
+          fi
+          head=$(git rev-parse HEAD)
+          cd "$RUNNER_TEMP/bundle"
+          for file in FilmSim-CN-1.11.0-cn.3-*.apk; do
+            if jq -e --arg name "$file" '.assets[] | select(.name==$name)' "$RUNNER_TEMP/draft.json" >/dev/null; then continue; fi
+            curl --fail --silent --show-error -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Content-Type: application/vnd.android.package-archive" --data-binary "@$file" \
+              "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$rid/assets?name=$file" > "$RUNNER_TEMP/asset.json"
+            jq -er '.name' "$RUNNER_TEMP/asset.json"
+          done
+          gh api "repos/$GITHUB_REPOSITORY/releases/$rid" > "$RUNNER_TEMP/check.json"
+          jq -e '.draft and (.name | startswith("Film Sim CN 1.11.0-cn.3 ")) and (.assets | length == 30)' "$RUNNER_TEMP/check.json"
+          jq -r '.assets[] | select(.state=="uploaded") | "\(.digest | sub("^sha256:";""))  \(.name)"' "$RUNNER_TEMP/check.json" > "$RUNNER_TEMP/server.sha256"
+          test "$(wc -l < "$RUNNER_TEMP/server.sha256")" = 30
+          sha256sum -c "$RUNNER_TEMP/server.sha256"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$head"
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$rid" \
+            -f tag_name=v1.11.0-cn.3 -f target_commitish="$head" -F prerelease=true -F draft=false --jq .html_url
