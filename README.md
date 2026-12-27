@@ -2,22 +2,22 @@
 
 索尼相机的中文机内菜单与胶片模拟。
 
-[四款机型的菜单补丁](#机内插件中文版) · [A7 II 等机型的 APK](#胶片模拟-apk) · [原厂菜单配方与滤镜包](#照片滤镜与离线调色)
+[机内插件下载](#机内插件中文版) · [A7 II 等机型的 APK](#胶片模拟-apk) · [原厂菜单配方与滤镜包](#照片滤镜与离线调色)
 
 ## 机内插件中文版
 
-这四个补丁为现有插件补齐中文，调整菜单布局和按键提示。对焦、快门、照片存储和色彩处理保持不变。
+为四款相机的现有插件补齐中文，调整菜单布局和按键提示。对焦、快门、照片存储和色彩处理保持不变。
 
-**源码补丁需要合入对应插件并编译，不能直接拷卡安装。** 四套补丁均已通过源码校验，尚未编译完整插件，也未在真机上测试。
+**A7C II 菜单更新包仅供已运行兼容版 Pilot Live Menu 的机身使用**，请先看[更新条件与回退方法](incamera/README.md#a7c-ii-菜单更新)。其余三款仅提供源码，不能直接安装。四款均未在真机上测试。
 
 | 机型 | 机身固件 | 原插件与改动 | 下载 |
 | --- | --- | --- | --- |
-| **A6400** | 2.00 | [Extra-Menu](incamera/a6400/) · 第七页胶片选择、7 项微调 | [源码 ZIP](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.0/Sony-Film-Menu-A6400.zip) |
-| **ZV-E10 一代** | 2.02 / 2.03 | [ZVE10-Plugin](incamera/zve10/) · 8 行滤镜列表、9 项微调与重置 | [源码 ZIP](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.0/Sony-Film-Menu-ZV-E10.zip) |
-| **A7C II** | 2.01 | [Pilot](incamera/a7c2/) · 双栏菜单、中文字体、选项弹窗 | [源码 ZIP](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.0/Sony-Film-Menu-A7C2.zip) |
-| **A6700** | 2.00 | [PowerBox](incamera/a6700/) · 插件状态、外观列表、编辑提示 | [源码 ZIP](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.0/Sony-Film-Menu-A6700.zip) |
+| **A6400** | 2.00 | [Extra-Menu](incamera/a6400/) · 第七页胶片选择、7 项微调 | [仅源码](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.0/Sony-Film-Menu-A6400.zip) |
+| **ZV-E10 一代** | 2.02 / 2.03 | [ZVE10-Plugin](incamera/zve10/) · 8 行滤镜列表、9 项微调与重置 | [仅源码](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.0/Sony-Film-Menu-ZV-E10.zip) |
+| **A7C II** | 2.01 | [Pilot](incamera/a7c2/) · 双栏菜单、中文字体、选项弹窗 | **[菜单更新 ZIP](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.1/Sony-Film-A7C2-Pilot-Menu-1.0.1.zip)** |
+| **A6700** | 2.00 | [PowerBox](incamera/a6700/) · 插件状态、外观列表、编辑提示 | [仅源码](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.0/Sony-Film-Menu-A6700.zip) |
 
-[如何应用补丁](incamera/README.md) · [1.0 预发布版](https://github.com/xuyimo24-stack/sony-film/releases/tag/menus-v1.0.0) · [SHA-256 校验值](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.0/SHA256SUMS.txt)
+[A7C II 预发布版 1.0.1](https://github.com/xuyimo24-stack/sony-film/releases/tag/menus-v1.0.1) · [四款源码补丁 1.0](https://github.com/xuyimo24-stack/sony-film/releases/tag/menus-v1.0.0) · [编译进度与限制](incamera/README.md#各机型编译进度)
 
 | ZV-E10 · 胶片库与微调 | A7C II · 取景辅助设置 |
 | --- | --- |
