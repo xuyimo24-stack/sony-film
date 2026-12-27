@@ -1,0 +1,103 @@
+name: Verify and publish Film Sim CN 1.11.0-cn.5
+# One release only. Manual invocation by the owner on main.
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'xuyimo24-stack/sony-film-sim-cn' && github.actor == github.repository_owner && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Verify the exact, locally signed distribution in the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/bundle"
+          cd "$RUNNER_TEMP/bundle"
+          gh api "repos/$GITHUB_REPOSITORY/releases" > "$RUNNER_TEMP/releases.json"
+          jq -e '[.[] | select(.draft and (.name | startswith("Film Sim CN 1.11.0-cn.5 ")) and .author.login=="xuyimo24-stack")] | if length == 1 then .[0] else error("Expected exactly one cn.5 draft") end' "$RUNNER_TEMP/releases.json" > "$RUNNER_TEMP/draft.json"
+          cat > "$RUNNER_TEMP/inputs.sha256" <<'HASH'
+          f14297e44ad12d66d30cb12402a3c7d3065a93e6531eacf9659af881097103d5  FilmSim-CN-1.11.0-cn.5-25-models.zip
+          83901bea617ea9d0de432c7033a376eeee263a6c5e7dc52409fa2fca08414b59  FilmSim-CN-1.11.0-cn.5.apk
+          b97f428494ee3c05aafb082807f2f2e8f068447cf55f70a686e1dfd67b610b51  FilmSim-CN-10-LUTs.zip
+          cc500098cc8462c75f9a79af13380594dc4d6a8d634a1bf6fd7c54b612626074  FilmSim-CN-Ricoh-10-LUTs.zip
+          ee5bb1bc9dafd393b814ab827209d8bbb586dc293e9d8b21d85a40f5e7217c64  FilmSim-CN-cn.5-source.zip
+          0d57631cc21051de66292c1e78567fa20c0c0a494337b5b1113781e1ca1d65fc  SHA256SUMS.txt
+          HASH
+          while read -r digest filename; do
+            id=$(jq -er --arg n "$filename" '.assets[] | select(.name==$n and .state=="uploaded") | .id' "$RUNNER_TEMP/draft.json")
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "$filename"
+          done < "$RUNNER_TEMP/inputs.sha256"
+          sha256sum -c "$RUNNER_TEMP/inputs.sha256"
+          unzip -q FilmSim-CN-1.11.0-cn.5-25-models.zip '*.apk'
+          test "$(wc -l < SHA256SUMS.txt)" = 29
+          sha256sum -c SHA256SUMS.txt
+          { cat SHA256SUMS.txt; sha256sum FilmSim-CN-cn.5-source.zip SHA256SUMS.txt; } | LC_ALL=C sort > "$RUNNER_TEMP/expected.sha256"
+          test "$(find . -name '*.apk' | wc -l)" = 26
+          test "$(unzip -Z -1 FilmSim-CN-10-LUTs.zip | grep -c '\.cube$')" = 10
+          test "$(unzip -Z -1 FilmSim-CN-Ricoh-10-LUTs.zip | grep -c '\.cube$')" = 10
+      - name: Check source tree and run model and colour tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/source"
+          cd "$RUNNER_TEMP/source"
+          python3 -m zipfile -e "$RUNNER_TEMP/bundle/FilmSim-CN-cn.5-source.zip" .
+          chmod +x app/build.sh preview/render.sh
+          git init -q
+          git add -A
+          test "$(git write-tree)" = "8bf07fa6ce2efdc18c158bdb808efaf4445ef23d"
+          workspace_tree() (
+            cd "$GITHUB_WORKSPACE"
+            export GIT_INDEX_FILE="$RUNNER_TEMP/release.index"
+            git read-tree "$1"
+            git update-index --force-remove -- .github/workflows/publish-cn5.yml
+            git write-tree
+          )
+          before=$(workspace_tree HEAD)
+          test "$before" = "9efacd7ea31f49ee1689b1922063cc4ff809e4bc" || test "$before" = "8bf07fa6ce2efdc18c158bdb808efaf4445ef23d"
+          git checkout-index -af --prefix="$GITHUB_WORKSPACE/"
+          cd "$GITHUB_WORKSPACE"
+          git add -A
+          git diff --cached --quiet -- .github/workflows
+          test "$(workspace_tree "$(git write-tree)")" = "8bf07fa6ce2efdc18c158bdb808efaf4445ef23d"
+          python3 tools/cn/pack_films.py unpack
+          python3 tools/cn/test_models.py
+          python3 tools/cn/test_order.py
+          python3 tools/cn/test_playback.py
+          python3 tools/cn/test_sony_index.py
+          git diff --cached --stat
+      - name: Publish verified project sources and per-model downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          rid=$(jq -er .id "$RUNNER_TEMP/draft.json")
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified Film Sim CN 1.11.0-cn.5 Ricoh profiles, playback controls and camera guides"
+            git push origin HEAD:main
+          fi
+          head=$(git rev-parse HEAD)
+          cd "$RUNNER_TEMP/bundle"
+          for file in FilmSim-CN-1.11.0-cn.5-*.apk; do
+            if jq -e --arg name "$file" '.assets[] | select(.name==$name)' "$RUNNER_TEMP/draft.json" >/dev/null; then continue; fi
+            curl --fail --silent --show-error -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Content-Type: application/vnd.android.package-archive" --data-binary "@$file" \
+              "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$rid/assets?name=$file" > "$RUNNER_TEMP/asset.json"
+            jq -er '.name' "$RUNNER_TEMP/asset.json"
+          done
+          gh api "repos/$GITHUB_REPOSITORY/releases/$rid" > "$RUNNER_TEMP/check.json"
+          jq -e '.draft and (.name | startswith("Film Sim CN 1.11.0-cn.5 ")) and (.assets | length == 31)' "$RUNNER_TEMP/check.json"
+          jq -r '.assets[] | select(.state=="uploaded") | "\(.digest | sub("^sha256:";""))  \(.name)"' "$RUNNER_TEMP/check.json" > "$RUNNER_TEMP/server.sha256"
+          test "$(wc -l < "$RUNNER_TEMP/server.sha256")" = 31
+          LC_ALL=C sort "$RUNNER_TEMP/server.sha256" | diff -u "$RUNNER_TEMP/expected.sha256" -
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$head"
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$rid" \
+            -f tag_name=v1.11.0-cn.5 -f target_commitish="$head" -F prerelease=true -F draft=false --jq .html_url
