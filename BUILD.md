@@ -2,6 +2,21 @@
 
 以下命令在仓库根目录执行。检查配方、预览界面和构建 APK 均无需连接相机。
 
+## 四机型版
+
+使用 Python 3.9+、JDK 17 和 Node.js 20+。在仓库根目录运行。
+
+```sh
+python3 tools/cn/pack_films.py unpack
+python3 offline/test_engine.py
+python3 offline/package.py
+python3 offline/verify.py
+```
+
+产物位于 `build/offline/`。打开 `Sony-Film.html` 可离线预览，里面的四个机型包与同目录 ZIP 内容一致。视频 ZIP 单独下载。检查已下载的发行附件时，把附件目录作为参数传给 `python3 offline/verify.py`，程序会本地重建后比对。
+
+[色彩引擎测试](offline/test_engine.py) 对照 Java 逐像素比较 376 款、7 种强度。机型包按各自格式构建。[A6400](docs/compat-a6400.md)、[ZV-E10](docs/compat-zve10.md) 和 [A7C II](offline/a7c2/README.md) 使用已转换的色彩数据，文档列出重新拟合所需的独立上游工具及许可。[A6700](docs/compat-a6700.md) 直接从照片 CUBE 拟合。[视频 LUT](docs/video.md) 单独生成并逐点验证。以上检查均不连接相机。
+
 ## 还原配方与桌面测试
 
 需要 Python 3.9 或更新版本、JDK 17 和 Bash。先确认 `java` 和 `javac` 来自同一套 JDK。

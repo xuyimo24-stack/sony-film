@@ -2,6 +2,8 @@
 
 适合用 ZV-E10、A6400、A7 III 等机身拍摄，再在电脑上调色。两个压缩包各有 10 款风格，可以单独下载。只需在支持 3D LUT 的软件里载入 `.cube` 文件，无需连接相机。
 
+如需 A6400、ZV-E10 一代、A7C II、A6700 的照片滤镜，请选[对应的机型包](../README.md#sony-film)。A7C II 和 A6700 的[视频 LUT](video.md)另行下载。不要混用视频和照片 LUT。
+
 ## 选择调色包
 
 **富士、哈苏与徕卡风格** · [下载 10 款 LUT](https://github.com/xuyimo24-stack/sony-film/releases/download/v1.11.0-cn.6/FilmSim-CN-10-LUTs.zip)

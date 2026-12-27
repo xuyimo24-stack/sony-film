@@ -1,5 +1,9 @@
 # Sony Film · 机型下载与验证范围
 
+**A6400、ZV-E10 一代、A7C II、A6700** 请看 [四机型下载表](../README.md#sony-film)。这四台使用独立的照片滤镜包或机内配方，下面的 APK 不适用。
+
+## 机内 APK
+
 **1.11.0-cn.6 预发布版。** 25 个配置均完成桌面机型匹配测试。本版尚无机身试拍结果。机身具备 PlayMemories Camera Apps 平台，仍可能缺少所需的颜色接口或按键。首次试用前请阅读 [安装与按键](../使用说明.md)。
 
 [自动识别 APK](https://github.com/xuyimo24-stack/sony-film/releases/download/v1.11.0-cn.6/FilmSim-CN-1.11.0-cn.6.apk) · [25 个机型专版打包下载](https://github.com/xuyimo24-stack/sony-film/releases/download/v1.11.0-cn.6/FilmSim-CN-1.11.0-cn.6-25-models.zip) · [校验值](https://github.com/xuyimo24-stack/sony-film/releases/download/v1.11.0-cn.6/SHA256SUMS.txt)
@@ -41,7 +45,7 @@
 - 机身明确不支持扩展曲线或 RGB 矩阵时，关闭实时调色。19 个实验配置如果读不到能力信息，也按此处理。若能进入回放，可继续在软件里试色并另存照片。
 - 其余 6 款有英文版测试记录。若机身缺少能力查询接口，程序会尝试应用并在出错时回退。这不能排除固件卡死等风险。
 - [索尼公布的 PMCA 机型](https://www.sony.com/electronics/support/e-mount-body-ilce-6000-series/ilce-6000/articles/00289030) 包含较早的 NEX-5R、5T、6。本项目未覆盖这三款，参见 [平台资料](https://github.com/ma1co/fwtool.py/blob/master/devices.yml)。RX100 VA（M5A）不等于 RX100 V（M5）。
-- ZV-E10、A7 III、A7C、A6400 等不在本应用适用范围。请使用 [电脑后期调色方案](LUT.md)。
+- A7 III、A7C 等不在本 APK 适用范围。请使用 [电脑后期调色方案](LUT.md)。
 
 ## 测试记录如何解读
 

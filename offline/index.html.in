@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Sony Film · 照片调色</title>
+<style><!--STYLE--></style>
+</head>
+<body>
+<header>
+  <h1>Sony Film</h1>
+  <nav id="bodies" aria-label="相机型号"></nav>
+  <button id="help" class="minimal">使用说明</button>
+</header>
+<main>
+  <section class="work">
+    <div class="actions">
+      <button id="choose">打开照片</button>
+      <input type="file" id="input" accept="image/jpeg,image/png" hidden>
+      <span id="filename">咖啡样片</span>
+      <button id="compare" aria-pressed="false">按住看原图</button>
+      <button id="save" class="light">保存 JPEG</button>
+    </div>
+    <div id="stage">
+      <canvas id="image" aria-label="照片调色预览"></canvas>
+      <div id="message" hidden role="status"></div>
+    </div>
+    <div class="caption"><div><h2 id="title"></h2><small id="status"></small></div>
+      <div class="adjust">
+        <label for="amount">强度</label>
+        <input id="amount" type="range" min="0" max="100" value="100">
+        <output for="amount" id="percent">100%</output>
+      </div>
+    </div>
+  </section>
+  <aside>
+    <div id="tabs" role="group" aria-label="浏览范围">
+      <button id="featured" aria-pressed="true">机型包 · 8</button>
+      <button id="all" aria-pressed="false">全部胶片 · 376</button>
+    </div>
+    <div id="find" hidden><input id="query" type="search" placeholder="搜索名称或品牌" aria-label="搜索胶片"><select id="brand" aria-label="筛选品牌"><option value="">全部品牌</option></select></div>
+    <div id="list" aria-label="胶片列表"></div>
+    <section id="panel">
+      <strong id="compat"></strong>
+      <p id="note"></p>
+      <div class="actions">
+        <button id="recipe">机内配方</button>
+        <button id="download" class="accent"></button>
+      </div>
+    </section>
+  </aside>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="dialogbar"><h2 id="guideTitle"></h2><button data-close>关闭</button></div>
+  <div class="scroll">
+    <select id="which" aria-label="配方"></select>
+    <dl id="fields"></dl>
+    <p id="start"></p><ol id="steps"></ol>
+    <details><summary>保存、切换与对焦</summary><ul id="recall"></ul></details>
+    <p class="hint">手动调出的日光配方只近似对应风格，室内可改用自动白平衡。请先试拍。</p>
+  </div>
+</dialog>
+<dialog id="about" aria-labelledby="howTitle">
+  <div class="dialogbar"><h2 id="howTitle">使用说明</h2><button data-close>关闭</button></div>
+  <div class="scroll">
+  <h3>已有社区插件</h3>
+  <p id="usage"></p>
+  <p>机型包内有 8 款固定风格和使用说明。只含色彩数据，索尼原厂菜单无法导入这些照片包。请核对插件、机型和固件版本。尚未用四台实机验证。</p>
+  <h3>使用原厂相机</h3>
+  <p>点「机内配方」，照着相机菜单填入参数。对焦继续用相机自己的设置。</p>
+  <h3>在电脑上试色</h3>
+  <p>选择或拖入 JPEG、PNG，按住照片或空格键看原图。选择「全部胶片」可搜索 376 款风格。强度只影响照片和导出的 sRGB CUBE，机型包不随滑杆变化。</p>
+  <p>JPEG 按原尺寸另存，透明处铺白，不保留原 EXIF。请先将 RAW 或 HEIF 转为 sRGB 照片。处理全程离线，不上传照片。预览是目标色，机内拟合可能有差异。</p>
+  <details><summary>来源与许可</summary>
+  <p>Sony Film 1.0 · 基于 jegly 的 Film Sim 与本项目中文版。咖啡样片由 Rachel Michetti 拍摄，来自 scikit-image，CC0。各机型包附上游署名和许可说明。<a href="https://github.com/xuyimo24-stack/sony-film" target="_blank" rel="noopener">项目与源码</a></p>
+  <pre><!--LICENSES--></pre></details>
+  </div>
+</dialog>
+<script type="application/json" id="data"><!--DATA--></script>
+<script><!--ENGINE--></script>
+<script><!--APP--></script>
+</body></html>

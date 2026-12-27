@@ -1,29 +1,51 @@
 # Sony Film
 
+**[下载中文版](https://github.com/xuyimo24-stack/sony-film/releases/download/looks-v1.0.0/Sony-Film.html)** · [四机型发布页](https://github.com/xuyimo24-stack/sony-film/releases/tag/looks-v1.0.0) · [A7 II 等 25 款机型的 APK](docs/models.md)
+
+下载 `Sony-Film.html`，在电脑浏览器打开。选择机型，拖入照片，按住画面看原图。照片只在本地处理。富士 NC、CC、NN 放在最前面，后面是哈苏、徕卡和理光 GR。
+
+| 机型 | 已有的社区工具和对应固件 | 照片滤镜下载 | 原厂菜单 |
+|---|---|---|---|
+| A6400 | [Extra-Menu · 2.00](docs/compat-a6400.md) | [8 个 BIN](https://github.com/xuyimo24-stack/sony-film/releases/download/looks-v1.0.0/Sony-Film-A6400.zip) | [创意风格](docs/a6400.md) |
+| ZV-E10 一代 | [ZVE10-Plugin · 2.02 / 2.03](docs/compat-zve10.md) | [1 个包，8 款 ZPLOOK 滤镜](https://github.com/xuyimo24-stack/sony-film/releases/download/looks-v1.0.0/Sony-Film-ZV-E10.zip) | [创意风格](docs/zv-e10.md) |
+| A7C II | [A7C II Tools · 2.01](docs/compat-a7c2.md) | [7 个 A7LOOK，黑白用 BW 配方](https://github.com/xuyimo24-stack/sony-film/releases/download/looks-v1.0.0/Sony-Film-A7C2.zip) | [创意外观](docs/a7c2.md) |
+| A6700 | [PowerBox · 2.00](docs/compat-a6700.md) | [8 个 PBLOOK](https://github.com/xuyimo24-stack/sony-film/releases/download/looks-v1.0.0/Sony-Film-A6700.zip) | [创意外观](docs/a6700.md) |
+
+**原厂机身**点「机内配方」，照着相机菜单手调，保留相机原有的对焦选择。上表的照片包供已有对应社区工具的用户使用。里面只有色彩数据和说明，不含固件或安装器。第三方机身改动有风险。四款照片包均已做文件校验，未在相机上试拍，拟合色彩可能与预览有差异。A6700 黑白可能略带颜色。
+
+**电脑调色**可在「全部胶片」搜索 376 款风格、调整强度、另存 JPEG 或导出 sRGB CUBE。强度滑杆不改变机型包。RAW、HEIF 需先转为 JPEG 或 PNG。导出 JPEG 不保留拍摄信息。
+
+**A7C II 和 A6700 视频**另有 [8 款视频 LUT](https://github.com/xuyimo24-stack/sony-film/releases/download/looks-v1.0.0/Sony-Film-Video.zip)，使用 S-Gamut3.Cine / S-Log3 输入，仅用于视频。[导入与录制](docs/video.md)
+
+![Sony Film 中文版在 WebKit 中的实际界面，使用 CC0 咖啡样片](docs/sony-film.png)
+
+## 机内应用 · A7 II 等 25 款
+
 在索尼相机上打开「胶片模拟」，选择胶片风格、调整强度。支持实时调色的机身可以直接拍出带效果的 JPEG，也可以在回放时试色并另存照片。
 
 **[1.11.0-cn.6 预发布版](https://github.com/xuyimo24-stack/sony-film/releases/tag/v1.11.0-cn.6)**　[自动识别版 APK](https://github.com/xuyimo24-stack/sony-film/releases/download/v1.11.0-cn.6/FilmSim-CN-1.11.0-cn.6.apk) · [逐机型下载](docs/models.md) · [安装与按键](使用说明.md) · [电脑调色包](docs/LUT.md)
 
 ![NC 经典负片在取景与 Fn 菜单中的桌面预览](preview/live-fn.png)
 
-## 我的相机能用吗？
+### 哪些机身可安装 APK？
 
 | 机身 | 适用范围 |
 | --- | --- |
 | A7 II | cn.6 自动识别版在固件 4.01 上已安装并回读版本号，未实测对焦、拍摄与删除 |
 | A7、A7S、A7R II、A7S II、A6500 | 英文原版有用户测试记录，部分功能受限。初代 A7S 仅允许 JPEG |
 | A7R、A5000、A5100、A6000、A6300 和部分 RX、HX、WX | 实验适配，需要机身测试。缺少实时调色能力时，只能在回放里试色 |
-| ZV-E10、A7 III 及更新代际、A7C、A6100、A6400、A6600、A6700 等 | 不能安装本应用。可在电脑上用 [两组 sRGB LUT](docs/LUT.md) 处理照片 |
+| A6400、ZV-E10、A7C II、A6700 | 请用上方四机型版，不能安装此 APK |
+| A7 III、A7C、A6100、A6600 等 | 可在电脑用 [离线中文版](https://github.com/xuyimo24-stack/sony-film/releases/download/looks-v1.0.0/Sony-Film.html) 或 [sRGB LUT](docs/LUT.md) 处理照片 |
 
 这是基于 PlayMemories Camera Apps 的第三方应用。25 个机型配置共用同一个调色引擎。机型专版只接受指定型号，自动识别版根据机身选择配置。**只安装一个包。** 机型识别和签名通过不代表所有相机都能运行。请先看 [逐机型测试记录与限制](docs/models.md)，尤其是 [A7S 的 RAW+JPEG 卡死报告](https://github.com/jegly/sonyalpha-film/issues/9)。
 
-## 对焦模式
+### 对焦模式
 
 拍照时按 **Fn → 对焦模式**（「强度」下一行），按左右键选择。默认沿用当前设置，切换后显示从机身读回的模式。
 
 [A7 II 的对焦模式](https://helpguide.sony.net/ilc/1450/v1/en/contents/TP0000386486.html)有 AF-S、AF-C、DMF 和 MF。AF-A 仅在支持的其他机身上显示。可用选项还取决于镜头。[查看按键示意](使用说明.md#对焦模式)
 
-## 回放与删除
+### 回放与删除
 
 **C4 → 右键选「删除」→ 中心键确认**，只删屏幕上这张。试色时第一次按 C4 只退出试色。弹窗默认选中「取消」，删除后无法撤销。RAW+JPEG、受保护或无法确认的照片，请用机身回放处理。
 
@@ -62,6 +84,8 @@
 - 中文版独立安装，保留英文原版。支持自定义 `.cube` 文件。拍摄记录保存在存储卡的 `FILMSIMC` 目录。
 
 ## 源码与致谢
+
+四机型版分别使用 [PCIEARIA](docs/compat-a6400.md)、[nolan2628](docs/compat-zve10.md)、[QAQLeonard](docs/compat-a7c2.md) 和 [PowerBox](docs/compat-a6700.md) 的色彩转换工具或文件格式。各自许可、转换来源和验证记录见对应页面。中文界面沿用 Sony Film 的色彩引擎和名称。示例照片由 Rachel Michetti 拍摄，取自 [scikit-image](https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.coffee)，CC0。
 
 基于 [jegly / sonyalpha-film v1.11.0](https://github.com/jegly/sonyalpha-film/tree/v1.11.0) 开发的独立中文改版，保留上游 359 款配方。感谢 OpenMemories、Sony-PMCA-RE、FilmCamera、Film-Luts、OpenMemoriesLUT、Andrea Volpato 的 spektrafilm 及 Develop 项目。
 
