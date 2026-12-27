@@ -1,0 +1,167 @@
+name: Verify and publish Sony Film on-camera menus 1.0
+'on': workflow_dispatch
+permissions:
+  contents: write
+concurrency:
+  group: sony-film-menus-v1
+  cancel-in-progress: false
+env:
+  TITLE: 'Sony Film · 机内菜单中文版 1.0'
+  TAG: 'menus-v1.0.0'
+jobs:
+  publish:
+    if: github.repository == 'xuyimo24-stack/sony-film' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Check the unique owner draft and all six attachments
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          mkdir "$RUNNER_TEMP/bundle"
+          cd "$RUNNER_TEMP/bundle"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -e --arg title "$TITLE" --arg owner "$GITHUB_REPOSITORY_OWNER" '
+              [.[][] | select(.draft and .name == $title)] |
+              if length == 1 and .[0].author.login == $owner and (.[0].assets | length) == 6
+              then .[0] else error("Expected one matching owner draft with six assets") end
+            ' > "$RUNNER_TEMP/draft.json"
+          cat > "$RUNNER_TEMP/inputs.sha256" <<'HASH'
+          f888f5fa7ada3e275e13989bacae06f1517c092b5348864881a44d4dec311731  SHA256SUMS.txt
+          99b90c247a4911ba3ab097c7f90f09c499b92062ba431564c8312037e6b53924  Sony-Film-Menu-A6400.zip
+          64c962ee3b6893cc9ffde12acf97bc6a1d5c352a698a30e1942bc51fea51c980  Sony-Film-Menu-A6700.zip
+          289a9d318c277571755b6dc232ef34c1dd04081ed6716735952344b135aee94e  Sony-Film-Menu-A7C2.zip
+          aa66a820fe5e9962faf78401dbe6b54dad01fb6c2d51999e383234c7a20197da  Sony-Film-Menu-ZV-E10.zip
+          16bf017820aad9b4137011e258a98f8059d9c26b768031d29da6373b0cb94ffc  Sony-Film-Menu-changes.zip
+          HASH
+          while read -r digest filename; do
+            id=$(jq -er --arg n "$filename" '
+              [.assets[] | select(.name == $n and .state == "uploaded") | .id] |
+              if length == 1 then .[0] else error("Missing or duplicate attachment") end
+            ' "$RUNNER_TEMP/draft.json")
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "$filename"
+          done < "$RUNNER_TEMP/inputs.sha256"
+          sha256sum --strict -c "$RUNNER_TEMP/inputs.sha256"
+          grep -v '  SHA256SUMS\.txt$' "$RUNNER_TEMP/inputs.sha256" | diff -u - SHA256SUMS.txt
+          sha256sum --strict -c SHA256SUMS.txt
+          cat > "$RUNNER_TEMP/check-draft" <<'CHECK'
+          set -euo pipefail
+          export LC_ALL=C
+          rid=$(jq -er .id "$RUNNER_TEMP/draft.json")
+          gh api "repos/$GITHUB_REPOSITORY/releases/$rid" > "$RUNNER_TEMP/current.json"
+          jq -e --arg title "$TITLE" --arg owner "$GITHUB_REPOSITORY_OWNER" '
+            .draft and .name == $title and .author.login == $owner and
+            (.assets | length == 6) and all(.assets[]; .state == "uploaded")
+          ' "$RUNNER_TEMP/current.json" > /dev/null
+          jq -r '.assets[] | "\(.digest | sub("^sha256:";""))  \(.name)"' "$RUNNER_TEMP/current.json" |
+            sort -k2,2 | diff -u "$RUNNER_TEMP/inputs.sha256" -
+          git ls-remote --refs origin "refs/tags/$TAG" > "$RUNNER_TEMP/tag-ref"
+          test ! -s "$RUNNER_TEMP/tag-ref"
+          CHECK
+          cd "$GITHUB_WORKSPACE"
+          bash "$RUNNER_TEMP/check-draft"
+      - name: Apply the allowed delta to the pinned tree and verify each source patch and menu archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          test -z "$(git status --porcelain)"
+          git ls-files --error-unmatch .github/workflows/publish-menus.yml
+          # Exclude only this added workflow from the comparison, never from the real index.
+          source_tree() (
+            export GIT_INDEX_FILE="$RUNNER_TEMP/release.index"
+            git read-tree "$1"
+            git update-index --force-remove -- .github/workflows/publish-menus.yml
+            git write-tree
+          )
+          before=$(source_tree HEAD)
+          test "$before" = '4ee3f818f8aeda2babcdee4dc08ed636c3c98b0a' || test "$before" = 'c3761d008ff41ef9b4c68496a093118f51f45a84'
+          python3 - "$RUNNER_TEMP/bundle/Sony-Film-Menu-changes.zip" <<'PY'
+          import sys
+          from zipfile import ZipFile
+          def safe_name(name):
+              parts = name.split("/")
+              if (name not in {"README.md", "使用说明.md", "BUILD.md", "docs/models.md", "docs/LUT.md"} and
+                      not (len(parts) > 1 and parts[0] in {"incamera"})):
+                  raise ValueError("Unexpected path: " + repr(name))
+              if ("\\" in name or ":" in name or any(ord(c) < 32 for c in name)
+                      or any(p.casefold() in {"", ".", "..", ".git", ".github"} for p in parts)):
+                  raise ValueError("Unsafe path: " + repr(name))
+
+          def check_zip(archive, apply=False):
+              from pathlib import Path
+              import subprocess
+              import unicodedata
+
+              names, seen = [], set()
+              for entry in archive.infolist():
+                  name = entry.filename
+                  safe_name(name)
+                  key = unicodedata.normalize("NFC", name).casefold()
+                  if (entry.orig_filename != name or key in seen or entry.create_system != 3
+                          or (entry.external_attr >> 16) != 0o100644):
+                      raise ValueError("Unsupported ZIP entry: " + repr(name))
+                  seen.add(key)
+                  names.append(name)
+                  if apply:
+                      path = Path(name)
+                      if (any(p.is_symlink() for p in [path, *path.parents])
+                              or (path.exists() and (not path.is_file() or path.stat().st_mode & 0o111))):
+                          raise ValueError("Unsafe target: " + repr(name))
+              if not names or archive.testzip() is not None:
+                  raise ValueError("Empty or corrupt source archive")
+              if apply:
+                  for name in names:
+                      path = Path(name)
+                      path.parent.mkdir(parents=True, exist_ok=True)
+                      path.write_bytes(archive.read(name))
+                      path.chmod(0o644)
+                  subprocess.run(["git", "--literal-pathspecs", "add", "--", *names], check=True)
+              return names
+          with ZipFile(sys.argv[1]) as archive:
+              check_zip(archive, apply=True)
+          PY
+          git diff --cached --quiet -- .github/workflows
+          git diff --cached --no-renames --diff-filter=D --quiet
+          tree=$(git write-tree)
+          test "$(source_tree "$tree")" = 'c3761d008ff41ef9b4c68496a093118f51f45a84'
+          python3 -B incamera/package.py --check "$RUNNER_TEMP/bundle"
+          git diff --quiet
+          test "$(git write-tree)" = "$tree"
+          echo "$tree" > "$RUNNER_TEMP/verified-tree"
+          git diff --cached --stat
+      - name: Push the verified source, recheck uploads and publish the prerelease
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          tree=$(cat "$RUNNER_TEMP/verified-tree")
+          test "$(git write-tree)" = "$tree"
+          git diff --cached --quiet -- .github/workflows
+          bash "$RUNNER_TEMP/check-draft"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish Sony Film on-camera menus 1.0"
+            test "$(git rev-parse 'HEAD^{tree}')" = "$tree"
+            git push origin HEAD:refs/heads/main
+          fi
+          head=$(git rev-parse HEAD)
+          test "$(git rev-parse 'HEAD^{tree}')" = "$tree"
+          bash "$RUNNER_TEMP/check-draft"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$head"
+          rid=$(jq -er .id "$RUNNER_TEMP/draft.json")
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$rid" \
+            -f tag_name="$TAG" -f target_commitish="$head" -F prerelease=true -F draft=false \
+            > "$RUNNER_TEMP/published.json"
+          jq -er --arg tag "$TAG" --arg title "$TITLE" '
+            select(.name == $title and .tag_name == $tag and .prerelease and .draft == false) |
+            .html_url
+          ' "$RUNNER_TEMP/published.json"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha)" = "$head"
