@@ -1,6 +1,6 @@
 # Sony Film · 机内插件中文版
 
-**A7C II 已有[中文菜单更新包 1.0.1](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.1/Sony-Film-A7C2-Pilot-Menu-1.0.1.zip)**，仅限已运行兼容版 Pilot 的机身。[核对更新条件](#a7c-ii-菜单更新) · [查看发布记录与校验值](https://github.com/xuyimo24-stack/sony-film/releases/tag/menus-v1.0.1)
+**[A7C II 菜单覆盖包 1.0.2](#a7c-ii-菜单更新)** 仅供已运行兼容版 Pilot Live Menu 的用户使用。按卡上文件名选择一份即可。已在使用 1.0.1 中文菜单的用户无需重复更新。
 
 四款机型都提供[菜单源码补丁](https://github.com/xuyimo24-stack/sony-film/releases/tag/menus-v1.0.0)。源码需要合入对应版本的原插件编译，不能直接安装。
 
@@ -15,22 +15,34 @@
 
 ## A7C II 菜单更新
 
-适用于 **ILCE-7CM2 固件 2.01**，且现有 Pilot Live Menu 能在 `modules.json` 中保存各模块的启用状态。原厂系统、旧版 Pilot 或只装有 A7C II Tools 的相机无法使用此包。无法确认现有版本时请先暂停更新。
+适用于 **ILCE-7CM2 固件 2.01**，且已能使用 A7C II 的 Pilot Live Menu。现有 Pilot 须支持在 `modules.json` 中保存每个模块的启用状态。原厂系统、旧版 Pilot 或只有 A7C II Tools 的机身不适用。
 
-1. 关机并等待读写结束，取出存储卡，完整备份卡上的 `pilot` 文件夹。
-2. 解压下载包。核对卡上 `/pilot/modules.json` 中原菜单的文件名，用包内 `pilot/MNUI.so` 替换这一个文件，沿用原文件名。保留现有清单和其他模块，避免同时加载两份菜单。
-3. 安全推出存储卡，插回机身，重新开机。取景时长按 MENU 打开菜单。旧设置会保留，若仍显示英文，在 PILOT → LANGUAGE 中切换语言。
+### 按原文件名选一份
 
-如出现加载异常，关机后恢复备份的 `pilot` 文件夹。第三方模块有导致异常或设置丢失的风险。本包只含菜单模块、对应源码、许可和校验记录，不含固件或 Pilot 框架。[上游兼容说明](https://github.com/UzLung1435/Pilot-a7c2/blob/92149058d4912440ec187bb00dd6d76e81c49965/modules/menu_ui/a7c2/LIVE_MENU_A7C2.md#安装)
+关机并等待读写结束后取出存储卡，先将整个 `pilot` 文件夹备份到电脑。在卡上查看 `/pilot/modules.json` 中的菜单文件名，确认同名文件已存在于 `/pilot/`。找不到匹配项或不确定版本时，请勿覆盖。
+
+| 卡上的菜单文件 | 对应下载 |
+| --- | --- |
+| `MNUI.so` | [下载 MNUI.so 覆盖包](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.2/Sony-Film-A7C2-MNUI.so.zip) |
+| `MNUI.live.a7c2.so` | [下载 MNUI.live.a7c2.so 覆盖包](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.2/Sony-Film-A7C2-MNUI.live.a7c2.so.zip) |
+| `pilot_menu_ui.so` | [下载 pilot_menu_ui.so 覆盖包](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.2/Sony-Film-A7C2-pilot_menu_ui.so.zip) |
+
+1. 解压到电脑，只将 ZIP 根目录里的 **一个 .so 文件**复制到卡上 `/pilot/`，确认替换同名文件。不要替换整个文件夹、改动清单或同时放入多份菜单。
+2. 安全推出存储卡，装回相机开机。取景时长按 MENU 打开菜单。若原设置为英文，在 PILOT → LANGUAGE 选择中文。
+3. 如遇异常，关机并等待读写结束，从备份恢复原菜单文件和需要的设置。
+
+本次只调整打包方式，三个包内的菜单程序均与 1.0.1 相同。每份附源码与许可，不含 Pilot 框架。已在模拟卡目录中测试重复覆盖和回退，`modules.json`、`config.txt` 和其他模块未改变。未在真机验证加载、设置保留或拍摄，第三方模块可能引发异常。
+
+[预发布说明](https://github.com/xuyimo24-stack/sony-film/releases/tag/menus-v1.0.2) · [SHA-256 校验值](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.2/SHA256SUMS.txt) · [上游文件名说明](https://github.com/UzLung1435/Pilot-a7c2/blob/92149058d4912440ec187bb00dd6d76e81c49965/modules/menu_ui/README.md#安装)
 
 ## 各机型编译进度
 
 | 机型 | 已通过的检查 | 安装条件或限制 |
 | --- | --- | --- |
-| A6400 | 中文标签和微调控件函数通过 ARM 编译，模拟检查 8,064 组状态 | 第七页标题与胶片控件分属 [Extra-Menu 核心和胶片模块](a6400/README.md)。上游未提供独立菜单更新包 |
-| ZV-E10 一代 | 滤镜抽屉源文件通过 ARMv7 编译，验证 42 项字宽 | [上游将菜单编入完整插件](https://github.com/nolan2628/ZVE10-Plugin/blob/7214ac9c56267d2d6a95f0b501ff3da73f89c5e0/CMakeLists.txt#L435-L501)，无法用卡上的滤镜包更新菜单 |
+| A6400 | 中文标签和微调控件函数通过 ARM 编译，模拟检查 8,064 组状态 | [Extra-Menu 5.6.1](https://github.com/PCIEARIA/A6400-Extra-Menu/releases/tag/v5.6.1-guardfix) 按整包升级。标题和控件分属核心与胶片模块，卡上的滤镜文件无法替换两者 |
+| ZV-E10 一代 | 滤镜抽屉源文件通过 ARMv7 编译，验证 42 项字宽 | [1.1.3 的菜单编入完整插件](https://github.com/nolan2628/ZVE10-Plugin/blob/7214ac9c56267d2d6a95f0b501ff3da73f89c5e0/CMakeLists.txt#L435-L501)。上游[暂不支持从存储卡更新](https://github.com/nolan2628/ZVE10-Plugin/issues/105#issuecomment-7808155350)，导入滤镜不会改变菜单 |
 | A7C II | AArch64 菜单模块可重复构建，检查 15 个导出接口、24 帧模拟图和 270 个字形 | 仅供上述 Pilot 用户更新。未实测机身加载、按键或拍摄 |
-| A6700 | 两种配置下的菜单文字函数通过 ARM64 编译，8 款外观的模拟输出与本机测试一致 | 核心与 Looks 需要上游签发。[公开构建的未签名文件不能安装](https://github.com/xyzhangxin/sony-a6700-powerful/blob/b95dfd2188d948f2b3a71ce367b3de98b28f9752/core/README.md) |
+| A6700 | 两种配置下的菜单文字函数通过 ARM64 编译，8 款外观的模拟输出与本机测试一致 | 已装 PowerBox 也需要[原签名者发布同 ID 更新](https://github.com/xyzhangxin/sony-a6700-powerful/blob/b95dfd2188d948f2b3a71ce367b3de98b28f9752/skills/powerbox-plugin/references/workflow.md#L46)。[第三方插件不能改写核心菜单](https://github.com/xyzhangxin/sony-a6700-powerful/blob/b95dfd2188d948f2b3a71ce367b3de98b28f9752/skills/powerbox-plugin/references/services.md#L39) |
 
 ## 机内菜单预览
 
