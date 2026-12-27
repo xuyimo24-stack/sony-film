@@ -1,6 +1,6 @@
 # Sony Film · 机型下载与验证范围
 
-**A6400、ZV-E10 一代、A7C II、A6700** 请看 [四机型下载表](../README.md#sony-film)。这四台使用独立的照片滤镜包或机内配方，下面的 APK 不适用。
+**A6400、ZV-E10 一代、A7C II、A6700** 请看 [机内菜单中文版](../incamera/README.md) 和 [机型下载表](../README.md#机内插件中文版)。下面的 APK 不适用于这四台。
 
 ## 机内 APK
 

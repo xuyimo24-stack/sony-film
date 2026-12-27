@@ -1,0 +1,194 @@
+diff --git a/core/src/pb_menu_bridge.h b/core/src/pb_menu_bridge.h
+--- a/core/src/pb_menu_bridge.h
++++ b/core/src/pb_menu_bridge.h
+@@ -259,2 +259,2 @@
+-    "PB功能管理",
+-    "连接管理",
++    "插件管理",
++    "无线连接",
+@@ -262,4 +262,4 @@
+-    "PB管理",
+-    "连接信息",
+-#endif
+-    "版本号",
++    "插件管理",
++    "无线信息",
++#endif
++    "版本信息",
+@@ -401 +401 @@
+-            jb_str(&b, "已装 "); jb_u64(&b, cnt); jb_str(&b, " 项");
++            jb_str(&b, "已安装 "); jb_u64(&b, cnt); jb_str(&b, " 项");
+@@ -409 +409 @@
+-                jb_str(&b, "待连WiFi");
++                jb_str(&b, "等待无线连接");
+@@ -423 +423 @@
+-            jb_str(&b, " (待重启)");
++            jb_str(&b, "  待重启");
+@@ -425 +425 @@
+-            jb_str(&b, " (已回退)");
++            jb_str(&b, "  已回退");
+@@ -433 +433 @@
+-        jb_str(&b, (g_cfg.flags & PB_CFG_DEV_MODE) ? "开发者:开" : "开发者:关");
++        jb_str(&b, (g_cfg.flags & PB_CFG_DEV_MODE) ? "开发模式  开" : "开发模式  关");
+@@ -442,0 +443,20 @@
++}
++
++/* Local display aliases only. Preserve the manifest, IDs and third-party names. */
++static const char *pb_ui_plugin_title(const struct pb_loaded_app *app) {
++    static const struct { const char *id; const char *title; } titles[] = {
++        {"com.powerbox.looks", "自定义外观"},
++        {"com.powerbox.look_names_zh", "外观中文名"},
++        {"com.powerbox.fl23", "胶片 FL2 / FL3"},
++        {"com.powerbox.cine_ei", "电影曝光指数"},
++        {"com.powerbox.exposure", "视频灵活曝光"},
++        {"com.powerbox.custom_sound", "自定义快门声"},
++        {"com.powerbox.shutter_off", "关机闭帘"},
++        {"com.powerbox.native_english", "原厂英文菜单"},
++        {"com.powerbox.ftp", "文件传输 FTP"},
++    };
++    for (u32 i=0; i<sizeof(titles)/sizeof(titles[0]); ++i) {
++        if (pb_streq(app->man.app_id,titles[i].id,sizeof(app->man.app_id)))
++            return titles[i].title;
++    }
++    return app->man.display_name[0] ? app->man.display_name : app->man.app_id;
+@@ -473 +493 @@
+-            jb_str(&b, "SD安全模式: 业务功能已跳过");
++            jb_str(&b, "存储卡安全模式  已跳过插件");
+@@ -475 +495 @@
+-            jb_str(&b, "安全模式: 仅核心运行");
++            jb_str(&b, "安全模式  仅核心运行");
+@@ -477 +497 @@
+-            jb_str(&b, "就绪 · 暂无功能(请用网页安装)");
++            jb_str(&b, "暂无已安装的插件");
+@@ -479 +499 @@
+-            jb_str(&b, "运行正常 · 已安装 "); jb_u64(&b, acnt); jb_str(&b, " 项");
++            jb_str(&b, "共 "); jb_u64(&b, acnt); jb_str(&b, " 项    上下选择插件");
+@@ -485 +505 @@
+-        if (idx < 0) { jb_str(&b, "[空槽]"); return -2; }
++        if (idx < 0) { jb_str(&b, "空位"); return -2; }
+@@ -487,7 +507,7 @@
+-        if (a->quarantined) jb_str(&b, "[隔离] ");
+-        else if (a->running) jb_str(&b, "[运行] ");
+-        else if (pb_persistent(a)) jb_str(&b, a->needs_reboot ? "[待重启] " : "[已启用] ");
+-        else if (a->config_mode == PB_MODE_AUTO) jb_str(&b, "[自启] ");
+-        else if (a->config_mode == PB_MODE_DISABLED) jb_str(&b, "[禁用] ");
+-        else jb_str(&b, "[手动] ");
+-        jb_str(&b, a->man.display_name[0] ? a->man.display_name : a->man.app_id);
++        if (a->quarantined) jb_str(&b, "已隔离    ");
++        else if (a->running) jb_str(&b, "运行中    ");
++        else if (pb_persistent(a)) jb_str(&b, a->needs_reboot ? "待重启    " : "已启用    ");
++        else if (a->config_mode == PB_MODE_AUTO) jb_str(&b, "自启动    ");
++        else if (a->config_mode == PB_MODE_DISABLED) jb_str(&b, "已禁用    ");
++        else jb_str(&b, "手动启动  ");
++        jb_str(&b, pb_ui_plugin_title(a));
+@@ -501,2 +521,2 @@
+-            jb_str(&b, "IP: ");
+-            jb_str(&b, pb_streq(g_wifi.wlan_ip, "0.0.0.0", 16) ? "等待Wi-Fi分配" : g_wifi.wlan_ip);
++            jb_str(&b, "地址  ");
++            jb_str(&b, pb_streq(g_wifi.wlan_ip, "0.0.0.0", 16) ? "等待分配" : g_wifi.wlan_ip);
+@@ -504 +524 @@
+-            jb_str(&b, "IP: 未开启 (按确认启动)");
++            jb_str(&b, "无线已关  按确认键开启");
+@@ -509 +529 @@
+-        jb_str(&b, "端口: ");
++        jb_str(&b, "端口  ");
+@@ -511 +531 @@
+-        if (!g_wifi.active) jb_str(&b, " (已关闭)");
++        if (!g_wifi.active) jb_str(&b, "  已关闭");
+@@ -515 +535 @@
+-        jb_str(&b, "PIN: ");
++        jb_str(&b, "配对码  ");
+@@ -522 +542 @@
+-        jb_str(&b, "当前版本: v");
++        jb_str(&b, "当前版本  v");
+@@ -524 +544 @@
+-        if (g_core_just_confirmed) jb_str(&b, " (已生效)");
++        if (g_core_just_confirmed) jb_str(&b, "  已生效");
+@@ -529 +549 @@
+-            jb_str(&b, "待启用: v"); pb_append_ver_code(&b, g_core_state.pending_ver); jb_str(&b, " (请重启)");
++            jb_str(&b, "待用版本  v"); pb_append_ver_code(&b, g_core_state.pending_ver); jb_str(&b, "  请重启");
+@@ -531 +551 @@
+-            jb_str(&b, "已回退: v"); pb_append_ver_code(&b, g_core_state.failed_ver); jb_str(&b, " 启动失败");
++            jb_str(&b, "已回退  v"); pb_append_ver_code(&b, g_core_state.failed_ver); jb_str(&b, " 启动失败");
+@@ -533 +553 @@
+-            jb_str(&b, "待启用版本: 无");
++            jb_str(&b, "待用版本  无");
+@@ -541 +561 @@
+-            jb_str(&b, "菜单版本: ");
++            jb_str(&b, "菜单版本  ");
+@@ -547 +567 @@
+-            jb_str(&b, "上次启动: #"); jb_u64(&b, g_prev_boot_log.boot_gen);
++            jb_str(&b, "上次启动  #"); jb_u64(&b, g_prev_boot_log.boot_gen);
+@@ -550 +570 @@
+-            jb_str(&b, "本次启动: #"); jb_u64(&b, g_log.boot_gen);
++            jb_str(&b, "本次启动  #"); jb_u64(&b, g_log.boot_gen);
+diff --git a/plugins/looks/pb_look_asset_caption.h b/plugins/looks/pb_look_asset_caption.h
+--- a/plugins/looks/pb_look_asset_caption.h
++++ b/plugins/looks/pb_look_asset_caption.h
+@@ -39,0 +40,13 @@
++/* Sony Film: only suppress a repeated, separate abbreviation, never a
++ * substring of another word. The source metadata is left untouched. */
++static int pb_look_has_code(const char *name, const char *code) {
++    if (!code[0]) return 0;
++    for (u32 i=0; name[i]; ++i) {
++        if (i && name[i-1]!=' ') continue;
++        u32 j=0;
++        while (code[j] && name[i+j]==code[j]) ++j;
++        if (!code[j] && (!name[i+j] || name[i+j]==' ')) return 1;
++    }
++    return 0;
++}
++
+@@ -60,5 +73,4 @@
+-    jb_str(&text,c->short_label);
+-    if (name[0]) {
+-        jb_str(&text,"(");
+-        jb_str(&text,name);
+-        jb_str(&text,")");
++    jb_str(&text,name);
++    if (!pb_look_has_code(name,c->short_label)) {
++        if (name[0]) jb_str(&text,"  ");
++        jb_str(&text,c->short_label);
+diff --git a/plugins/looks/pb_looks_caption_hub.h b/plugins/looks/pb_looks_caption_hub.h
+--- a/plugins/looks/pb_looks_caption_hub.h
++++ b/plugins/looks/pb_looks_caption_hub.h
+@@ -4,0 +5 @@
++static char looks_list_names[PB_CLOOK_CUSTOM_SLOTS][96];
+@@ -11,0 +13,6 @@
++    struct pb_buf list;
++    jb_init(&list,looks_list_names[index],sizeof(looks_list_names[index]));
++    if (index+1u<10u) jb_str(&list,"0");
++    jb_u64(&list,index+1u);
++    jb_str(&list,"  ");
++    jb_str(&list,looks_captions[index].full);
+@@ -15 +22 @@
+-static const char *looks_hub_text(u32 value,u32 first,void *ctx) {
++static const char *looks_hub_text(u32 value,u32 first,void *ctx,int list) {
+@@ -23 +30,5 @@
+-    return caption->short_label[0] ? pb_look_caption_text(looks_caption_host,caption) : 0;
++    if (!caption->short_label[0]) return 0;
++    const char *visible=pb_look_caption_text(looks_caption_host,caption);
++    /* Retain the upstream short-only preference for built-in looks. */
++    if (!list || visible!=caption->full) return visible;
++    return looks_list_names[sel-PB_CLOOK_CUSTOM_FIRST];
+@@ -27 +38 @@
+-    return looks_hub_text(value,PB_CLOOK_TITLE_RES_BASE,ctx);
++    return looks_hub_text(value,PB_CLOOK_TITLE_RES_BASE,ctx,1);
+@@ -33 +44 @@
+-    return looks_hub_text(value,PB_CLOOK_VALUE_RES_BASE,ctx);
++    return looks_hub_text(value,PB_CLOOK_VALUE_RES_BASE,ctx,0);
+diff --git a/plugins/looks/lut_editor.inc b/plugins/looks/lut_editor.inc
+--- a/plugins/looks/lut_editor.inc
++++ b/plugins/looks/lut_editor.inc
+@@ -192 +192 @@
+-    char field_label[32]; /* "外观 · <short>" */
++    char field_label[32]; /* "外观 <slot> <short>  上下选" */
+@@ -485 +485 @@
+-        /* Field label: "外观 · #<slot> <short>" */
++        /* Field label: "外观 <slot> <short>  上下选" */
+@@ -489 +489,2 @@
+-            jb_str(&fb, "外观 · #");
++            jb_str(&fb, "外观 ");
++            if (slot < 10u) jb_str(&fb, "0");
+@@ -492,0 +494 @@
++            jb_str(&fb, "  上下选");

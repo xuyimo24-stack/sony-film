@@ -2,7 +2,11 @@
 
 以下命令在仓库根目录执行。检查配方、预览界面和构建 APK 均无需连接相机。
 
-## 四机型版
+## 四机型机内插件菜单
+
+[各机身对应版本和源码合并方法](incamera/README.md)。在仓库根目录运行 `python3 incamera/package.py` 会生成四个独立的界面源码包。用 `python3 incamera/package.py --check build/menus` 逐文件比对。两条命令均不生成相机固件或可安装的插件二进制。
+
+## 四机型照片滤镜版
 
 使用 Python 3.9+、JDK 17 和 Node.js 20+。在仓库根目录运行。
 

@@ -1,0 +1,18 @@
+{
+  "upstream": "UzLung1435/Pilot-a7c2",
+  "commit": "92149058d4912440ec187bb00dd6d76e81c49965",
+  "files": {
+    "modules/menu_ui/pilot_menu_ui_a7c2_live.c": {
+      "before": "96595c4a5d37cda4ea7d471d832a9216af936e816dec1ae25756bffb3d728dd8",
+      "after": "197c8059525082cbac9a01981afd3d278d5cef3f2ba423a619bf48edfc593171"
+    },
+    "modules/menu_ui/film_menu_zh.h": {
+      "before": null,
+      "after": "098567e520bfbe6e4ec82433bf7fe89a551bcf9b162971e8752f6e42352479fc"
+    },
+    "modules/menu_ui/film_menu_OFL.txt": {
+      "before": null,
+      "after": "babcfe66c8a098b2fa279bc724a3a342f8124f77ce18941fbcc1bbb39823cded"
+    }
+  }
+}

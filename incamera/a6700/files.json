@@ -1,0 +1,22 @@
+{
+  "upstream": "xyzhangxin/sony-a6700-powerful",
+  "commit": "b95dfd2188d948f2b3a71ce367b3de98b28f9752",
+  "files": {
+    "core/src/pb_menu_bridge.h": {
+      "before": "45c33d579be3fbdd525996f407f23191af8a97afbcab4654c97e2a534afc8a75",
+      "after": "0e3278b314fa86888071a30ee328a66494645b7cd26cb97df551e4fb5472e821"
+    },
+    "plugins/looks/pb_look_asset_caption.h": {
+      "before": "d04451a9a9e98d3de97455e0ebbda3fc86aa6cc4e498d52dc699c03cccb762a6",
+      "after": "0db1053ccb02c0e9f02d1e34a9611dda475453035900ea1c5e4b25742354af19"
+    },
+    "plugins/looks/pb_looks_caption_hub.h": {
+      "before": "d464bdf6d95a83c2f6ef19059615e5ffba4362faba6ecb6438a8c29f4f9f558b",
+      "after": "dec33070273834bffdc9a2aa140b39f7498784454e74e734ef426207dafe916f"
+    },
+    "plugins/looks/lut_editor.inc": {
+      "before": "b28fb7e1e3abd408a47e8d0be07a66cee906c696b3f14bedffe622d1410198f9",
+      "after": "5305638f7e061c56a10506ab19b227736780d37d7ef64514e26daab38471961c"
+    }
+  }
+}

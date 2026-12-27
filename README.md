@@ -1,23 +1,23 @@
 # Sony Film
 
-**[下载中文版](https://github.com/xuyimo24-stack/sony-film/releases/download/looks-v1.0.0/Sony-Film.html)** · [四机型发布页](https://github.com/xuyimo24-stack/sony-film/releases/tag/looks-v1.0.0) · [A7 II 等 25 款机型的 APK](docs/models.md)
+## 机内插件中文版
 
-下载 `Sony-Film.html`，在电脑浏览器打开。选择机型，拖入照片，按住画面看原图。照片只在本地处理。富士 NC、CC、NN 放在最前面，后面是哈苏、徕卡和理光 GR。
+[机内菜单源码和验证](incamera/README.md) · [四机型下载页](https://github.com/xuyimo24-stack/sony-film/releases/tag/menus-v1.0.0) · [A7 II 等 25 款机型的 APK](docs/models.md)
 
-| 机型 | 已有的社区工具和对应固件 | 照片滤镜下载 | 原厂菜单 |
+本版直接修改四个现有插件的机内界面。选择对应的上游项目和固件版本。**下载的是源码补丁，需要合入对应插件后编译，不能直接复制到存储卡安装。** 已验证四套源码改动，尚未在这四台机身实测。
+
+| 机型 | 原插件与适用固件 | 机内改动 | 源码下载 |
 |---|---|---|---|
-| A6400 | [Extra-Menu · 2.00](docs/compat-a6400.md) | [8 个 BIN](https://github.com/xuyimo24-stack/sony-film/releases/download/looks-v1.0.0/Sony-Film-A6400.zip) | [创意风格](docs/a6400.md) |
-| ZV-E10 一代 | [ZVE10-Plugin · 2.02 / 2.03](docs/compat-zve10.md) | [1 个包，8 款 ZPLOOK 滤镜](https://github.com/xuyimo24-stack/sony-film/releases/download/looks-v1.0.0/Sony-Film-ZV-E10.zip) | [创意风格](docs/zv-e10.md) |
-| A7C II | [A7C II Tools · 2.01](docs/compat-a7c2.md) | [7 个 A7LOOK，黑白用 BW 配方](https://github.com/xuyimo24-stack/sony-film/releases/download/looks-v1.0.0/Sony-Film-A7C2.zip) | [创意外观](docs/a7c2.md) |
-| A6700 | [PowerBox · 2.00](docs/compat-a6700.md) | [8 个 PBLOOK](https://github.com/xuyimo24-stack/sony-film/releases/download/looks-v1.0.0/Sony-Film-A6700.zip) | [创意外观](docs/a6700.md) |
+| A6400 | [Extra-Menu · 2.00](incamera/a6400/) | 第七页、胶片名称、七项微调与强度显示 | [A6400](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.0/Sony-Film-Menu-A6400.zip) |
+| ZV-E10 一代 | [ZVE10-Plugin · 2.02 / 2.03](incamera/zve10/) | 八行滤镜列表、九项中文微调、收藏与重置 | [ZV-E10](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.0/Sony-Film-Menu-ZV-E10.zip) |
+| A7C II | [Pilot · 2.01](incamera/a7c2/) | 双栏菜单、中文点阵字库、焦点与选项弹窗 | [A7C II](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.0/Sony-Film-Menu-A7C2.zip) |
+| A6700 | [PowerBox · 2.00](incamera/a6700/) | 插件状态、外观名称和编辑提示 | [A6700](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.0/Sony-Film-Menu-A6700.zip) |
 
-**原厂机身**点「机内配方」，照着相机菜单手调，保留相机原有的对焦选择。上表的照片包供已有对应社区工具的用户使用。里面只有色彩数据和说明，不含固件或安装器。第三方机身改动有风险。四款照片包均已做文件校验，未在相机上试拍，拟合色彩可能与预览有差异。A6700 黑白可能略带颜色。
+| ZV-E10 滤镜列表 | A7C II 设置页 |
+|---|---|
+| ![ZV-E10 滤镜列表](incamera/zve10/drawer.png) | ![A7C II 设置页](incamera/a7c2/settings.png) |
 
-**电脑调色**可在「全部胶片」搜索 376 款风格、调整强度、另存 JPEG 或导出 sRGB CUBE。强度滑杆不改变机型包。RAW、HEIF 需先转为 JPEG 或 PNG。导出 JPEG 不保留拍摄信息。
-
-**A7C II 和 A6700 视频**另有 [8 款视频 LUT](https://github.com/xuyimo24-stack/sony-film/releases/download/looks-v1.0.0/Sony-Film-Video.zip)，使用 S-Gamut3.Cine / S-Log3 输入，仅用于视频。[导入与录制](docs/video.md)
-
-![Sony Film 中文版在 WebKit 中的实际界面，使用 CC0 咖啡样片](docs/sony-film.png)
+两图来自机内绘制函数的离屏测试。A6400、A6700 由机身负责最终绘字，可分别查看 [A6400 微调控件](incamera/a6400/) 和 [A6700 菜单输出](incamera/a6700/menu-output.txt)。
 
 ## 机内应用 · A7 II 等 25 款
 
@@ -34,7 +34,7 @@
 | A7 II | cn.6 自动识别版在固件 4.01 上已安装并回读版本号，未实测对焦、拍摄与删除 |
 | A7、A7S、A7R II、A7S II、A6500 | 英文原版有用户测试记录，部分功能受限。初代 A7S 仅允许 JPEG |
 | A7R、A5000、A5100、A6000、A6300 和部分 RX、HX、WX | 实验适配，需要机身测试。缺少实时调色能力时，只能在回放里试色 |
-| A6400、ZV-E10、A7C II、A6700 | 请用上方四机型版，不能安装此 APK |
+| A6400、ZV-E10、A7C II、A6700 | 见上方机内插件中文版。此 APK 不适用 |
 | A7 III、A7C、A6100、A6600 等 | 可在电脑用 [离线中文版](https://github.com/xuyimo24-stack/sony-film/releases/download/looks-v1.0.0/Sony-Film.html) 或 [sRGB LUT](docs/LUT.md) 处理照片 |
 
 这是基于 PlayMemories Camera Apps 的第三方应用。25 个机型配置共用同一个调色引擎。机型专版只接受指定型号，自动识别版根据机身选择配置。**只安装一个包。** 机型识别和签名通过不代表所有相机都能运行。请先看 [逐机型测试记录与限制](docs/models.md)，尤其是 [A7S 的 RAW+JPEG 卡死报告](https://github.com/jegly/sonyalpha-film/issues/9)。
@@ -83,9 +83,32 @@
 - 启动时核对机型，分别检查曲线与颜色矩阵能力。A7S 增加 JPEG 检查，显影时保留不透明像素，修正 A6500 用户报告的另存照片发黑问题。
 - 中文版独立安装，保留英文原版。支持自定义 `.cube` 文件。拍摄记录保存在存储卡的 `FILMSIMC` 目录。
 
+## 照片滤镜与离线调色
+
+**[下载离线调色工具](https://github.com/xuyimo24-stack/sony-film/releases/download/looks-v1.0.0/Sony-Film.html)** · [照片滤镜包](https://github.com/xuyimo24-stack/sony-film/releases/tag/looks-v1.0.0) · [A7 II 等 25 款机型的 APK](docs/models.md)
+
+下载 `Sony-Film.html`，在电脑浏览器打开。选择机型，拖入照片，按住画面看原图。照片只在本地处理。富士 NC、CC、NN 放在最前面，后面是哈苏、徕卡和理光 GR。
+
+| 机型 | 已有的社区工具和对应固件 | 照片滤镜下载 | 原厂菜单 |
+|---|---|---|---|
+| A6400 | [Extra-Menu · 2.00](docs/compat-a6400.md) | [8 个 BIN](https://github.com/xuyimo24-stack/sony-film/releases/download/looks-v1.0.0/Sony-Film-A6400.zip) | [创意风格](docs/a6400.md) |
+| ZV-E10 一代 | [ZVE10-Plugin · 2.02 / 2.03](docs/compat-zve10.md) | [1 个包，8 款 ZPLOOK 滤镜](https://github.com/xuyimo24-stack/sony-film/releases/download/looks-v1.0.0/Sony-Film-ZV-E10.zip) | [创意风格](docs/zv-e10.md) |
+| A7C II | [A7C II Tools · 2.01](docs/compat-a7c2.md) | [7 个 A7LOOK，黑白用 BW 配方](https://github.com/xuyimo24-stack/sony-film/releases/download/looks-v1.0.0/Sony-Film-A7C2.zip) | [创意外观](docs/a7c2.md) |
+| A6700 | [PowerBox · 2.00](docs/compat-a6700.md) | [8 个 PBLOOK](https://github.com/xuyimo24-stack/sony-film/releases/download/looks-v1.0.0/Sony-Film-A6700.zip) | [创意外观](docs/a6700.md) |
+
+**原厂机身**点「机内配方」，照着相机菜单手调，保留相机原有的对焦选择。上表的照片包供已有对应社区工具的用户使用。里面只有色彩数据和说明，不含固件或安装器。第三方机身改动有风险。四款照片包均已做文件校验，未在相机上试拍，拟合色彩可能与预览有差异。A6700 黑白可能略带颜色。
+
+**电脑调色**可在「全部胶片」搜索 376 款风格、调整强度、另存 JPEG 或导出 sRGB CUBE。强度滑杆不改变机型包。RAW、HEIF 需先转为 JPEG 或 PNG。导出 JPEG 不保留拍摄信息。
+
+**A7C II 和 A6700 视频**另有 [8 款视频 LUT](https://github.com/xuyimo24-stack/sony-film/releases/download/looks-v1.0.0/Sony-Film-Video.zip)，使用 S-Gamut3.Cine / S-Log3 输入，仅用于视频。[导入与录制](docs/video.md)
+
+![Sony Film 中文版在 WebKit 中的实际界面，使用 CC0 咖啡样片](docs/sony-film.png)
+
 ## 源码与致谢
 
-四机型版分别使用 [PCIEARIA](docs/compat-a6400.md)、[nolan2628](docs/compat-zve10.md)、[QAQLeonard](docs/compat-a7c2.md) 和 [PowerBox](docs/compat-a6700.md) 的色彩转换工具或文件格式。各自许可、转换来源和验证记录见对应页面。中文界面沿用 Sony Film 的色彩引擎和名称。示例照片由 Rachel Michetti 拍摄，取自 [scikit-image](https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.coffee)，CC0。
+机内插件改动各自遵守[对应上游许可](incamera/README.md)。其中 [A6400 机内菜单](incamera/a6400/LICENSE) 遵守 PolyForm Noncommercial 1.0.0。A7C II 的菜单模块为 MIT，随附字库为 SIL OFL。ZV-E10 和 A6700 的菜单改动遵守 GPLv3。
+
+照片滤镜包分别使用 [PCIEARIA](docs/compat-a6400.md)、[nolan2628](docs/compat-zve10.md)、[QAQLeonard](docs/compat-a7c2.md) 和 [PowerBox](docs/compat-a6700.md) 的色彩转换工具或文件格式。各自许可、转换来源和验证记录见对应页面。中文界面沿用 Sony Film 的色彩引擎和名称。示例照片由 Rachel Michetti 拍摄，取自 [scikit-image](https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.coffee)，CC0。
 
 基于 [jegly / sonyalpha-film v1.11.0](https://github.com/jegly/sonyalpha-film/tree/v1.11.0) 开发的独立中文改版，保留上游 359 款配方。感谢 OpenMemories、Sony-PMCA-RE、FilmCamera、Film-Luts、OpenMemoriesLUT、Andrea Volpato 的 spektrafilm 及 Develop 项目。
 

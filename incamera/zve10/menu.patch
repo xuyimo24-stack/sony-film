@@ -1,0 +1,272 @@
+diff --git a/src/ui/overlay_lut_drawer.c b/src/ui/overlay_lut_drawer.c
+index 4f49f11..cecb435 100644
+--- a/src/ui/overlay_lut_drawer.c
++++ b/src/ui/overlay_lut_drawer.c
+@@ -4,0 +5,31 @@
++/* Sony Film, 2026-12-27. Simplified Chinese drawer layout. GPL-3.0. */
++#define SF_ZH ZVP_TR(1, 0, 0, 0, 0, 0, 0)
++#if SF_ZH
++/* Four full-width characters fit beside the favourite mark in a 108 px row. */
++static const char *sf_row_title(const char *id, const char *fallback)
++{
++    static const struct { const char *id; const char *label; } items[] = {
++        {"sonyfilm_01nc", "富士 NC"}, {"sonyfilm_02cc", "富士 CC"},
++        {"sonyfilm_03nn", "富士 NN"}, {"sonyfilm_04hn", "哈苏 HN"},
++        {"sonyfilm_05lc", "徕卡经典"}, {"sonyfilm_06rp", "理光 RP"},
++        {"sonyfilm_07rn", "理光 RN"}, {"sonyfilm_08bw", "理光黑白"},
++    };
++    if (id && strncmp(id, "sonyfilm_", 9) == 0) {
++        for (size_t i = 0; i < sizeof(items) / sizeof(items[0]); ++i) {
++            if (strcmp(id, items[i].id) == 0) return items[i].label;
++        }
++    }
++    return fallback;
++}
++
++/* Keep the 3 px focus border from displacing the two lines inside a control. */
++static void sf_focus_style(lv_obj_t *obj)
++{
++    lv_obj_set_style_border_width(obj, 0, LV_STATE_FOCUSED);
++    lv_obj_set_style_outline_width(obj, 1, LV_STATE_FOCUSED);
++    lv_obj_set_style_outline_color(obj, ZVP_COLOR_FOCUS_AMBER, LV_STATE_FOCUSED);
++    lv_obj_set_style_bg_color(obj, ZVP_COLOR_FOCUS_AMBER, LV_STATE_FOCUSED);
++    lv_obj_set_style_bg_opa(obj, 51, LV_STATE_FOCUSED);
++}
++#endif
++
+@@ -44,0 +76,3 @@
++#if SF_ZH
++    lv_obj_t *key_hint;
++#endif
+@@ -139,0 +174,16 @@
++#if SF_ZH
++/* Keep the full Sony Film set under Other while also listing each brand. */
++static bool sf_brand_match(const char *id, uint8_t cat)
++{
++    if (!id || strncmp(id, "sonyfilm_", 9) != 0) return false;
++    const char *key = id + 9;
++    if (cat == ZVP_LUT_CAT_FUJI)
++        return !strcmp(key, "01nc") || !strcmp(key, "02cc") || !strcmp(key, "03nn");
++    if (cat == ZVP_LUT_CAT_HASSEL_LEICA)
++        return !strcmp(key, "04hn") || !strcmp(key, "05lc");
++    if (cat == ZVP_LUT_CAT_RICOH)
++        return !strcmp(key, "06rp") || !strcmp(key, "07rn") || !strcmp(key, "08bw");
++    return false;
++}
++#endif
++
+@@ -163 +213,5 @@
+-        if (lut_slot_category(lut, s) == s_drw.cat) {
++        bool visible = lut_slot_category(lut, s) == s_drw.cat;
++#if SF_ZH
++        visible = visible || sf_brand_match(lut->look_ids[s], s_drw.cat);
++#endif
++        if (visible) {
+@@ -217 +271 @@
+-            snprintf(out, cap, "%u", (unsigned)((val < 0) ? 0 : val) * 10u);
++            snprintf(out, cap, SF_ZH ? "%u%%" : "%u", (unsigned)((val < 0) ? 0 : val) * 10u);
+@@ -345 +399 @@
+-    zvp_ui_set_label_if_changed(s_drw.lbl_ruler_name, k_param_names[p]);
++    zvp_ui_set_label_if_changed(s_drw.lbl_ruler_name, SF_ZH ? "重置本项" : k_param_names[p]);
+@@ -741,0 +796,3 @@
++#if SF_ZH
++        set_obj_hidden(s_drw.key_hint, true);
++#endif
+@@ -894 +951 @@
+-    lv_obj_set_style_bg_opa(s_drw.top_bar, ZVP_OPA_HUD_LIGHT, 0);
++    lv_obj_set_style_bg_opa(s_drw.top_bar, SF_ZH ? 170 : ZVP_OPA_HUD_LIGHT, 0);
+@@ -903 +960,2 @@
+-    s_drw.btn_top_fav = make_top_brand_btn(s_drw.top_bar, "\xee\x80\x8a", &zvp_font_lut_top_icons,
++    s_drw.btn_top_fav = make_top_brand_btn(s_drw.top_bar, SF_ZH ? "收藏" : "\xee\x80\x8a",
++                                           SF_ZH ? &zvp_font_zh18 : &zvp_font_lut_top_icons,
+@@ -912,0 +971,3 @@
++#if SF_ZH
++    lv_obj_set_style_text_font(lv_obj_get_child(s_drw.btn_top_cat, 0), &zvp_font_zh18, 0);
++#endif
+@@ -923 +984 @@
+-        ZVP_TR("哈徕", "Hs/Lc", "Hs/Lc", "Hs/Lc", "Hs/Lc", "Hs/Lc", "哈徠"),
++        ZVP_TR("哈苏/徕卡", "Hs/Lc", "Hs/Lc", "Hs/Lc", "Hs/Lc", "Hs/Lc", "哈徠"),
+@@ -931 +992,5 @@
+-        lv_obj_set_flex_grow(b, 1);
++        if (SF_ZH && i + 1 == ZVP_LUT_CAT_HASSEL_LEICA) {
++            lv_obj_set_width(b, 110);
++        } else {
++            lv_obj_set_flex_grow(b, 1);
++        }
+@@ -933 +998,2 @@
+-        lv_obj_set_size(s_drw.ind_top_brands[i], 50, 2);
++        lv_obj_set_size(s_drw.ind_top_brands[i], !SF_ZH ? 50 :
++                        (i + 1 == ZVP_LUT_CAT_HASSEL_LEICA ? 90 : 47), 2);
+@@ -938 +1004,2 @@
+-    s_drw.btn_top_sd = make_top_brand_btn(s_drw.top_bar, "\xee\x80\x89", &zvp_font_lut_top_icons,
++    s_drw.btn_top_sd = make_top_brand_btn(s_drw.top_bar, SF_ZH ? "SD卡" : "\xee\x80\x89",
++                                           SF_ZH ? &zvp_font_zh18 : &zvp_font_lut_top_icons,
+@@ -951 +1018 @@
+-    lv_obj_set_style_bg_opa(s_drw.left_panel, ZVP_OPA_HUD_LIGHT, 0);
++    lv_obj_set_style_bg_opa(s_drw.left_panel, SF_ZH ? 170 : ZVP_OPA_HUD_LIGHT, 0);
+@@ -976 +1043,6 @@
+-        lv_obj_set_size(row, 107, 46);
++        lv_obj_set_size(row, 107, SF_ZH ? 40 : 46);
++#if SF_ZH
++        sf_focus_style(row);
++        lv_obj_set_style_bg_color(row, ZVP_COLOR_FOCUS_AMBER, LV_STATE_CHECKED);
++        lv_obj_set_style_bg_opa(row, 34, LV_STATE_CHECKED);
++#endif
+@@ -979 +1051 @@
+-        s_drw.row_inds[i] = make_amber_bar(row, 0, 4, 3, 38);
++        s_drw.row_inds[i] = make_amber_bar(row, 0, 4, 3, SF_ZH ? 32 : 38);
+@@ -983 +1055 @@
+-        lv_obj_set_pos(ln, 7, 12);
++        lv_obj_set_pos(ln, 7, SF_ZH ? 7 : 12);
+@@ -991 +1063 @@
+-        lv_obj_set_pos(lf, 83, 12);
++        lv_obj_set_pos(lf, 83, SF_ZH ? 10 : 12);
+@@ -996 +1068 @@
+-        lv_obj_set_pos(lb, 82, 12);
++        lv_obj_set_pos(lb, 82, SF_ZH ? 7 : 12);
+@@ -1020 +1092 @@
+-    s_drw.lbl_off_txt = zvp_ui_make_label(s_drw.btn_off, ZVP_TR("原厂", "Off", "Gốc", "OFF", "ปิด", "Asli", "原廠"), &zvp_font_zh20, ZVP_COLOR_TEXT_SUB_B1);
++    s_drw.lbl_off_txt = zvp_ui_make_label(s_drw.btn_off, ZVP_TR("关闭滤镜", "Off", "Gốc", "OFF", "ปิด", "Asli", "原廠"), &zvp_font_zh20, ZVP_COLOR_TEXT_SUB_B1);
+@@ -1021,0 +1094,12 @@
++#if SF_ZH
++    set_obj_hidden(s_drw.lbl_off_ico, true);
++    s_drw.key_hint = zvp_ui_make_label(scr, "", &zvp_font_zh18, ZVP_COLOR_TEXT_SUB_B1);
++    lv_obj_set_pos(s_drw.key_hint, 108, 338);
++    lv_obj_set_size(s_drw.key_hint, 432, 40);
++    lv_obj_set_style_pad_top(s_drw.key_hint, 7, 0);
++    lv_obj_set_style_text_align(s_drw.key_hint, LV_TEXT_ALIGN_CENTER, 0);
++    lv_obj_set_style_bg_color(s_drw.key_hint, ZVP_COLOR_BG_BLACK, 0);
++    lv_obj_set_style_bg_opa(s_drw.key_hint, 170, 0);
++    lv_obj_clear_flag(s_drw.key_hint, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
++    set_obj_hidden(s_drw.key_hint, true);
++#endif
+@@ -1029 +1113 @@
+-    lv_obj_set_style_bg_opa(s_drw.btn_fav_float, ZVP_OPA_HUD_LIGHT, 0);
++    lv_obj_set_style_bg_opa(s_drw.btn_fav_float, SF_ZH ? 170 : ZVP_OPA_HUD_LIGHT, 0);
+@@ -1047 +1131 @@
+-    lv_obj_set_style_bg_opa(s_drw.ruler_bar, ZVP_OPA_HUD_DOCK, 0);
++    lv_obj_set_style_bg_opa(s_drw.ruler_bar, SF_ZH ? 187 : ZVP_OPA_HUD_DOCK, 0);
+@@ -1064,4 +1148,12 @@
+-    lv_obj_set_pos(s_drw.lbl_ruler_name, 8, 7);
+-    s_drw.lbl_ruler_val = zvp_ui_make_label(s_drw.btn_single_rst, "100", &zvp_font_zh20, ZVP_COLOR_WHITE);
+-    lv_obj_set_pos(s_drw.lbl_ruler_val, 64, 7);
+-    lv_obj_set_width(s_drw.lbl_ruler_val, 60);
++    lv_obj_set_pos(s_drw.lbl_ruler_name, SF_ZH ? 4 : 8, 7);
++#if SF_ZH
++    lv_obj_set_style_text_font(s_drw.lbl_ruler_name, &zvp_font_zh18, 0);
++    set_obj_hidden(s_drw.lbl_fav_ico, true);
++#endif
++    s_drw.lbl_ruler_val = zvp_ui_make_label(s_drw.btn_single_rst, "100", &zvp_font_zh20,
++                                               SF_ZH ? ZVP_COLOR_FOCUS_AMBER : ZVP_COLOR_WHITE);
++    lv_obj_set_pos(s_drw.lbl_ruler_val, SF_ZH ? 77 : 64, 7);
++#if SF_ZH
++    lv_obj_set_style_text_font(s_drw.lbl_ruler_val, &zvp_font_zh18, 0);
++#endif
++    lv_obj_set_width(s_drw.lbl_ruler_val, SF_ZH ? 52 : 60);
+@@ -1136 +1228 @@
+-    s_drw.lbl_group_rst_txt = zvp_ui_make_label(s_drw.btn_group_rst, ZVP_TR("重置", "Reset", "Đặt", "リセット", "รีเซ็ต", "Reset", "重置"), &zvp_font_zh20, ZVP_COLOR_TEXT_DIS);
++    s_drw.lbl_group_rst_txt = zvp_ui_make_label(s_drw.btn_group_rst, ZVP_TR("重置本款", "Reset", "Đặt", "リセット", "รีเซ็ต", "Reset", "重置"), &zvp_font_zh20, ZVP_COLOR_TEXT_DIS);
+@@ -1144 +1236 @@
+-    lv_obj_set_style_bg_opa(s_drw.fine_dock, ZVP_OPA_HUD_DOCK, 0);
++    lv_obj_set_style_bg_opa(s_drw.fine_dock, SF_ZH ? 187 : ZVP_OPA_HUD_DOCK, 0);
+@@ -1153,0 +1246,6 @@
++#if SF_ZH
++    set_obj_hidden(s_drw.lbl_group_rst_ico, true);
++    static const char *const k_param_icons[ZVP_DRW_FINE_COUNT] = {
++        "强度", "对比", "高光", "阴影", "褪色", "饱和", "锐度", "颗粒", "柔化"
++    };
++#else
+@@ -1164,0 +1263 @@
++#endif
+@@ -1171 +1270 @@
+-        s_drw.fine_dots[i] = make_amber_bar(tile, 47, 4, 4, 4);
++        s_drw.fine_dots[i] = make_amber_bar(tile, SF_ZH ? 49 : 47, 4, SF_ZH ? 3 : 4, SF_ZH ? 3 : 4);
+@@ -1174 +1273,8 @@
+-        lv_obj_t *li = zvp_ui_make_label(tile, k_param_icons[i], &zvp_font_lut_icons, ZVP_COLOR_TEXT_SUB_B1);
++        lv_obj_t *li = zvp_ui_make_label(tile, k_param_icons[i],
++                                         SF_ZH ? &zvp_font_zh18 : &zvp_font_lut_icons, ZVP_COLOR_TEXT_SUB_B1);
++#if SF_ZH
++        sf_focus_style(tile);
++        lv_obj_set_pos(li, 2, -1);
++        lv_obj_set_width(li, 52);
++        lv_obj_set_style_text_align(li, LV_TEXT_ALIGN_CENTER, 0);
++#else
+@@ -1175,0 +1282 @@
++#endif
+@@ -1179 +1286 @@
+-        lv_obj_set_pos(lv, 2, 26);
++        lv_obj_set_pos(lv, 2, SF_ZH ? 21 : 26);
+@@ -1244,0 +1352,5 @@
++#if SF_ZH
++    bool sony_film = nslots == 9 && !strcmp(rt->lut.look_ids[1], "sonyfilm_01nc");
++    zvp_ui_set_label_if_changed(lv_obj_get_child(s_drw.btn_top_brands[ZVP_LUT_CAT_OTHER - 1], 0),
++                                sony_film ? "胶片库" : "其他");
++#endif
+@@ -1268 +1380 @@
+-            ZVP_TR("哈徕 >", "Hs/Lc >", "Hs/Lc >", "Hs/Lc >", "Hs/Lc >", "Hs/Lc >", "哈徠 >"),
++            ZVP_TR("哈苏/徕卡 >", "Hs/Lc >", "Hs/Lc >", "Hs/Lc >", "Hs/Lc >", "Hs/Lc >", "哈徠 >"),
+@@ -1278 +1390 @@
+-                                  ? "SD >"
++                                  ? (SF_ZH ? "SD卡 >" : "SD >")
+@@ -1279,0 +1392,4 @@
++#if SF_ZH
++        if (sony_film && !s_drw.sd_mode && s_drw.cat == ZVP_LUT_CAT_OTHER)
++            cat_txt = "胶片库 >";
++#endif
+@@ -1300,2 +1416,2 @@
+-                snprintf(row_buf, sizeof(row_buf), "%s", ZVP_TR("无SD包", "No SD", "Thiếu thẻ", "SDなし", "ไม่มี SD", "No SD", "無SD包"));
+-                snprintf(badge_buf, sizeof(badge_buf), "%s", ZVP_TR("重扫", "Scan", "Quét", "再スキャン", "สแกน", "Pindai", "重掃"));
++                snprintf(row_buf, sizeof(row_buf), "%s", ZVP_TR("重新扫描", "No SD", "Thiếu thẻ", "SDなし", "ไม่มี SD", "No SD", "無SD包"));
++                snprintf(badge_buf, sizeof(badge_buf), "%s", ZVP_TR("", "Scan", "Quét", "再スキャン", "สแกน", "Pindai", "重掃"));
+@@ -1316,0 +1433,4 @@
++#if SF_ZH
++            if (strcmp(row_buf, "SonyFilm") == 0)
++                snprintf(row_buf, sizeof(row_buf), "%s", "索尼胶片");
++#endif
+@@ -1317,0 +1438,10 @@
++#if SF_ZH
++            /* Slot rows and SD entries reuse labels. Reset width before adding counts. */
++            int32_t width = badge_buf[0] ? 74 : 96;
++            if (lv_obj_get_style_width(s_drw.row_names[r], 0) != width)
++                lv_obj_set_width(s_drw.row_names[r], width);
++            lv_label_long_mode_t mode = (is_cur || ui->focused_obj == row)
++                                            ? LV_LABEL_LONG_SCROLL : LV_LABEL_LONG_CLIP;
++            if (lv_label_get_long_mode(s_drw.row_names[r]) != mode)
++                lv_label_set_long_mode(s_drw.row_names[r], mode);
++#endif
+@@ -1350,0 +1481,3 @@
++#if SF_ZH
++            if (slot < nslots) name = sf_row_title(rt->lut.look_ids[slot], name);
++#endif
+@@ -1404,0 +1538,15 @@
++#if SF_ZH
++    bool hint_visible = !s_drw.peeking && (show_fav_float || s_drw.sd_mode);
++    set_obj_hidden(s_drw.key_hint, !hint_visible);
++    if (hint_visible) {
++        const char *hint = "上下选滤镜     右键微调     中键确认";
++        if (s_drw.sd_mode) hint = s_drw.sd_has_card_files ?
++            "上下选择滤镜包     中键确认" : "未找到滤镜包     点左上方重新扫描";
++        else if (s_drw.top_expanded) hint = "左右切换     下键选择滤镜";
++        else if (ui->focused_obj && lv_obj_get_parent(ui->focused_obj) == s_drw.fine_dock)
++            hint = "左右选项     上下调整     中键确认";
++        else if (s_drw.cat == ZVP_LUT_CAT_FAV && s_drw.row_slots[0] == 0xFFu)
++            hint = "选择滤镜后点击收藏";
++        zvp_ui_set_label_if_changed(s_drw.key_hint, hint);
++    }
++#endif
+@@ -1408,2 +1556,2 @@
+-                                    is_fav ? ZVP_TR("已藏", "Saved", "Đã lưu", "登録済", "บันทึกแล้ว", "Tersmpn", "已藏")
+-                                           : ZVP_TR("收藏", "Fav", "Lưu", "お気に入り", "โปรด", "Fav", "收藏"));
++                                    is_fav ? ZVP_TR("取消收藏", "Saved", "Đã lưu", "登録済", "บันทึกแล้ว", "Tersmpn", "已藏")
++                                           : ZVP_TR("收藏滤镜", "Fav", "Lưu", "お気に入り", "โปรด", "Fav", "收藏"));
+@@ -1421 +1569,2 @@
+-            format_param_dock_text(&rt->lut, cur_sel, (zvp_lut_param_t)i, nbuf, sizeof(nbuf));
++            if (SF_ZH) format_param_ruler_text(&rt->lut, cur_sel, (zvp_lut_param_t)i, nbuf, sizeof(nbuf));
++            else format_param_dock_text(&rt->lut, cur_sel, (zvp_lut_param_t)i, nbuf, sizeof(nbuf));
+@@ -1426 +1575 @@
+-                              sel_i, ZVP_COLOR_WHITE, ZVP_COLOR_TEXT_SUB_B1);
++                              sel_i, SF_ZH ? ZVP_COLOR_FOCUS_AMBER : ZVP_COLOR_WHITE, ZVP_COLOR_TEXT_SUB_B1);
+@@ -1461,0 +1611,3 @@
++#if SF_ZH
++        set_obj_hidden(s_drw.key_hint, true);
++#endif
