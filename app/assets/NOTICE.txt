@@ -1,0 +1,68 @@
+Film Sim CN · 胶片模拟中文版
+2026-12-27 · 1.11.0-cn.3
+
+This is an independent modification of Film Sim v1.11.0 by jegly.
+Original source: https://github.com/jegly/sonyalpha-film/tree/v1.11.0
+Corresponding source: https://github.com/xuyimo24-stack/sony-film-sim-cn
+License for the application: GNU GPL version 3. See COPYING.txt in
+the APK and LICENSE in the source tree. Distributed without warranty.
+
+Changes by the Film Sim CN project: Simplified Chinese UI, viewfinder
+layout, separate package and storage directory, camera model profiles,
+film menu order and seven additional interpretations of camera looks.
+The original 359 binary presets remain unchanged. The new looks are
+independent designs and do not contain manufacturer camera profiles.
+
+Colour profiles and software
+
+* Derived from spektrafilm by Andrea Volpato
+  https://github.com/andreavolpato/spektrafilm
+  CC BY-SA 4.0, see SPEKTRAFILM_LICENSE.txt.
+  Modified by jegly for the Spektrafilm section and relevant profiles
+  of the Develop section. Changes include exposure, direct slide scans,
+  white scaling and softened tone response, then approximation with
+  camera tone curves and colour matrices. These derivatives remain
+  under CC BY-SA 4.0. This fork retains the converted profile data.
+* Develop by jegly, derived from SpektraLab and spektrafilm.
+  https://github.com/jegly/Develop
+  Other Develop and SpektraLab profile conversions follow GPL-3.0.
+* Other upstream LUTs via FilmCamera by jegly
+  https://github.com/jegly/FilmCamera
+  Film-Luts by Yahia, based on the G'MIC collection and its authors
+  https://github.com/YahiaAngelo/Film-Luts
+  MIT license, see LICENSE-Film-Luts.txt.
+* OpenMemoriesLUT by Pichuworks, LUT conversion code
+  https://github.com/Pichuworks/OpenMemoriesLUT
+  MIT license included below, also in tools/LICENSE-OpenMemoriesLUT.txt.
+* Finder SC is a subset of Noto Sans SC adapted for this app.
+  https://github.com/google/fonts/tree/main/ofl/notosanssc
+  SIL Open Font License 1.1, see OFL.txt.
+* Build-time interface declarations from OpenMemories-Framework
+  by ma1co (MIT), https://github.com/ma1co/OpenMemories-Framework
+  Framework classes and their implementations are not in this app.
+
+No affiliation with Sony or the camera, film or software brands
+mentioned here. Trademarks belong to their respective owners.
+
+OpenMemoriesLUT
+MIT License
+
+Copyright (c) 2026 starshine09074-ui
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

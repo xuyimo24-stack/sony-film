@@ -1,0 +1,5 @@
+unpack: 366 film profiles verified. films.zip SHA-256 0526befc0c14ad2bbcbf2a0a36310d9d26013f1fc1ae163e8f35a8b517210ad6
+Font: Finder SC Regular (embedded)
+PASS: chelsea.png, original + 7 distinct looks at 100%.
+Sample: coffee.png, ../app/assets/films/153.bin at 75%
+PASS: 87840 layouts, 366 films, 8 sizes, two control schemes, live / darkroom / Fn selections 1-13. No clipped or overlapping text.

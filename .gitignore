@@ -1,0 +1,26 @@
+# build output
+build/
+*.apk
+# signing keys stay local
+*.keystore
+# preview sheets rendered from personal photos
+previews/
+
+# Build inputs restored by tools/cn/pack_films.py or tools/sony-sdk/build_stubs.py
+/app/assets/films/
+/tools/sony-sdk/OpenMemories-Framework/
+/tools/sony-sdk/tools/
+/tools/sony-sdk/sony-stubs.jar
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Never distribute signing material or machine-specific settings
+*.p12
+*.jks
+*.pem
+*.key
+pass
+.env
+.env.*
+local.properties
