@@ -8,16 +8,16 @@
 
 为四款相机的现有插件补齐中文，调整菜单布局和按键提示。对焦、快门、照片存储和色彩处理保持不变。
 
-**A7C II 菜单更新包仅供已运行兼容版 Pilot Live Menu 的机身使用**，请先看[更新条件与回退方法](incamera/README.md#a7c-ii-菜单更新)。其余三款仅提供源码，不能直接安装。四款均未在真机上测试。
+**A7C II 已装兼容版 Pilot Live Menu 的用户**，请按[卡上原菜单的文件名选包](incamera/README.md#a7c-ii-菜单更新)，只替换同名文件。其余三款暂时只有源码，已装原插件也无法直接用这些源码覆盖。四款均未在真机上测试。
 
 | 机型 | 机身固件 | 原插件与改动 | 下载 |
 | --- | --- | --- | --- |
 | **A6400** | 2.00 | [Extra-Menu](incamera/a6400/) · 第七页胶片选择、7 项微调 | [仅源码](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.0/Sony-Film-Menu-A6400.zip) |
 | **ZV-E10 一代** | 2.02 / 2.03 | [ZVE10-Plugin](incamera/zve10/) · 8 行滤镜列表、9 项微调与重置 | [仅源码](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.0/Sony-Film-Menu-ZV-E10.zip) |
-| **A7C II** | 2.01 | [Pilot](incamera/a7c2/) · 双栏菜单、中文字体、选项弹窗 | **[菜单更新 ZIP](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.1/Sony-Film-A7C2-Pilot-Menu-1.0.1.zip)** |
+| **A7C II** | 2.01 | [Pilot](incamera/a7c2/) · 双栏菜单、中文字体、选项弹窗 | **[按文件名下载](incamera/README.md#a7c-ii-菜单更新)** |
 | **A6700** | 2.00 | [PowerBox](incamera/a6700/) · 插件状态、外观列表、编辑提示 | [仅源码](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.0/Sony-Film-Menu-A6700.zip) |
 
-[A7C II 预发布版 1.0.1](https://github.com/xuyimo24-stack/sony-film/releases/tag/menus-v1.0.1) · [四款源码补丁 1.0](https://github.com/xuyimo24-stack/sony-film/releases/tag/menus-v1.0.0) · [编译进度与限制](incamera/README.md#各机型编译进度)
+[A7C II 覆盖包 1.0.2](https://github.com/xuyimo24-stack/sony-film/releases/tag/menus-v1.0.2) · [四款源码补丁 1.0](https://github.com/xuyimo24-stack/sony-film/releases/tag/menus-v1.0.0) · [编译进度与限制](incamera/README.md#各机型编译进度)
 
 | ZV-E10 · 胶片库与微调 | A7C II · 取景辅助设置 |
 | --- | --- |
