@@ -10,10 +10,10 @@ import tempfile
 from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 from test_models import ROOT, model_ids, test
 
-VERSION = '1.11.0-cn.5'
+VERSION = '1.11.0-cn.6'
 NAME = 'FilmSim-CN-' + VERSION
 BASE = ROOT / 'app' / (NAME + '.apk')
-OUT = ROOT / 'build' / 'release-cn5'
+OUT = ROOT / 'build' / 'release-cn6'
 KEYS = Path(os.getenv('FILMSIM_KEYS', Path.home()/'.local/share/filmsim-cn/signing'))
 SDK = Path(os.getenv('ANDROID_SDK_ROOT', Path.home()/'Android/Sdk'))
 BT = Path(os.getenv('BT', SDK/'build-tools/36.0.0'))
@@ -72,7 +72,7 @@ def main():
         z.writestr('SHA256SUMS.txt',checks(files),ZIP_DEFLATED)
         for doc in ['README.md','使用说明.md','LICENSE','app/assets/NOTICE.txt','docs/models.md','docs/LUT.md','BUILD.md',
                     'preview/README.md','preview/ricoh.png','preview/ricoh-fn.png',
-                    'preview/playback-copy.png','preview/delete-confirm.png',
+                    'preview/focus.png','preview/playback-copy.png','preview/delete-confirm.png',
                     'preview/compact.png','preview/live-fn.png','preview/styles.png']:
             z.write(ROOT/doc,doc,ZIP_DEFLATED)
     with ZipFile(archive) as z:

@@ -14,7 +14,7 @@ import java.util.Locale;
 
 /** One playback entry per Sony shot. DATA is an opaque avindex URI, never a disk path. */
 final class SonyPhotoIndex {
-    private static final String UNSAFE = "无法核对原片，请用机身回放";
+    private static final String UNSAFE = "请用机身回放删除";
     private static final String UNKNOWN = "请在机身回放核对删除结果";
 
     static final class Entry {
@@ -101,7 +101,7 @@ final class SonyPhotoIndex {
                         || !shot.data.equals(c.getString(c.getColumnIndexOrThrow(Media.DATA)))) return UNSAFE;
                 int jpg = c.getInt(c.getColumnIndexOrThrow(Media.EXIST_JPEG));
                 int raw = c.getInt(c.getColumnIndexOrThrow(Media.EXIST_RAW));
-                if (jpg == 1 && raw == 1) return "双格式原片请用机身回放删除";
+                if (jpg == 1 && raw == 1) return "双格式照片请用机身回放删除";
                 if (jpg != (jpeg ? 1 : 0) || raw != (jpeg ? 0 : 1)
                         || c.getInt(c.getColumnIndexOrThrow(Media.EXIST_MPO)) != 0 || c.moveToNext()) return UNSAFE;
             } finally {
@@ -113,7 +113,7 @@ final class SonyPhotoIndex {
                 return UNSAFE;
             int protect = info.getAttributeInt(AvindexContentInfo.TAG_DCF_TBL_PROTECT_INFO, -1);
             int mode = info.getAttributeInt(AvindexContentInfo.TAG_FILE_SYSTEM_PROTECT_INFO, -1);
-            if (protect == AvindexContentInfo.PROTECT_ON || mode == AvindexContentInfo.READ_ONLY) return "原片已保护";
+            if (protect == AvindexContentInfo.PROTECT_ON || mode == AvindexContentInfo.READ_ONLY) return "照片已保护";
             if (protect != AvindexContentInfo.PROTECT_OFF || mode != AvindexContentInfo.READ_WRITE
                     || !file.canWrite() || !shot.card.equals(singleCard()) || !file.isFile()) return UNSAFE;
             // One call addresses the entire shot, so RAW+JPEG and other compound entries are never submitted.

@@ -1,8 +1,8 @@
-# Film Sim CN · 索尼机内胶片模拟
+# Sony Film
 
-在相机上选胶片、调强度、对比原色。支持实时调色的机身可以直接拍出带效果的 JPEG，也可以在回放时给照片试色，另存副本。
+在索尼相机上打开「胶片模拟」，选择胶片风格、调整强度。支持实时调色的机身可以直接拍出带效果的 JPEG，也可以在回放时试色并另存照片。
 
-**[1.11.0-cn.5 预发布版](https://github.com/xuyimo24-stack/sony-film-sim-cn/releases/tag/v1.11.0-cn.5)**　[自动识别版 APK](https://github.com/xuyimo24-stack/sony-film-sim-cn/releases/download/v1.11.0-cn.5/FilmSim-CN-1.11.0-cn.5.apk) · [逐机型下载](docs/models.md) · [安装与按键](使用说明.md) · [电脑调色包](docs/LUT.md)
+**[1.11.0-cn.6 预发布版](https://github.com/xuyimo24-stack/sony-film/releases/tag/v1.11.0-cn.6)**　[自动识别版 APK](https://github.com/xuyimo24-stack/sony-film/releases/download/v1.11.0-cn.6/FilmSim-CN-1.11.0-cn.6.apk) · [逐机型下载](docs/models.md) · [安装与按键](使用说明.md) · [电脑调色包](docs/LUT.md)
 
 ![NC 经典负片在取景与 Fn 菜单中的桌面预览](preview/live-fn.png)
 
@@ -10,20 +10,26 @@
 
 | 机身 | 适用范围 |
 | --- | --- |
-| A7 II | cn.5 自动识别版在固件 4.01 上已安装并回读版本号，未实测启动、拍摄与删除 |
+| A7 II | cn.6 自动识别版在固件 4.01 上已安装并回读版本号，未实测对焦、拍摄与删除 |
 | A7、A7S、A7R II、A7S II、A6500 | 英文原版有用户测试记录，部分功能受限。初代 A7S 仅允许 JPEG |
 | A7R、A5000、A5100、A6000、A6300 和部分 RX、HX、WX | 实验适配，需要机身测试。缺少实时调色能力时，只能在回放里试色 |
 | ZV-E10、A7 III 及更新代际、A7C、A6100、A6400、A6600、A6700 等 | 不能安装本应用。可在电脑上用 [两组 sRGB LUT](docs/LUT.md) 处理照片 |
 
 这是基于 PlayMemories Camera Apps 的第三方应用。25 个机型配置共用同一个调色引擎。机型专版只接受指定型号，自动识别版根据机身选择配置。**只安装一个包。** 机型识别和签名通过不代表所有相机都能运行。请先看 [逐机型测试记录与限制](docs/models.md)，尤其是 [A7S 的 RAW+JPEG 卡死报告](https://github.com/jegly/sonyalpha-film/issues/9)。
 
+## 对焦模式
+
+拍照时按 **Fn → 对焦模式**（「强度」下一行），按左右键选择。默认沿用当前设置，切换后显示从机身读回的模式。
+
+[A7 II 的对焦模式](https://helpguide.sony.net/ilc/1450/v1/en/contents/TP0000386486.html)有 AF-S、AF-C、DMF 和 MF。AF-A 仅在支持的其他机身上显示。可用选项还取决于镜头。[查看按键示意](使用说明.md#对焦模式)
+
 ## 回放与删除
 
-![理光 GR 正片副本与默认取消的确认窗口](preview/delete-confirm.png)
+**C4 → 右键选「删除」→ 中心键确认**，只删屏幕上这张。试色时第一次按 C4 只退出试色。弹窗默认选中「取消」，删除后无法撤销。RAW+JPEG、受保护或无法确认的照片，请用机身回放处理。
 
-回放时可查看当前文件名和有记录的胶片名称。按 C1（精简键位用 DISP）对比原片与已保存的副本。要保留原片，请先确认画面标为**副本**，再按删除键（A7 II 为 C4）。弹窗默认选中「取消」，核对文件名后按右键选择删除，再按中心键确认。试色中第一次按删除键只退出试色。
+拍摄的 JPEG 在存储卡的 `DCIM`，另存效果的照片在 `FILMSIMC/DEV`。[查看回放按键与文件位置](使用说明.md#回放与删除)
 
-删除无法撤销。先备份存储卡，用一张无关紧要的 JPEG 测试。[查看存储位置、按键与删除限制](使用说明.md#回放与删除)
+![理光 GR 正片效果与默认选中「取消」的删除确认窗口](preview/delete-confirm.png)
 
 ## 理光 GR
 
@@ -52,13 +58,13 @@
 ## 中文版改了什么
 
 - 简体中文取景与菜单，按机身切换按键提示。可在拍摄时收藏胶片、调整强度、设置白平衡。
-- 启动时核对机型，分别检查曲线与颜色矩阵能力。A7S 增加 JPEG 检查，显影时保留不透明像素，针对 A6500 用户报告的黑色副本问题做了修正。
-- 中文版独立安装，保留英文原版。支持自定义 `.cube` 文件。照片副本与拍摄记录保存在存储卡的 `FILMSIMC` 目录。
+- 启动时核对机型，分别检查曲线与颜色矩阵能力。A7S 增加 JPEG 检查，显影时保留不透明像素，修正 A6500 用户报告的另存照片发黑问题。
+- 中文版独立安装，保留英文原版。支持自定义 `.cube` 文件。拍摄记录保存在存储卡的 `FILMSIMC` 目录。
 
 ## 源码与致谢
 
 基于 [jegly / sonyalpha-film v1.11.0](https://github.com/jegly/sonyalpha-film/tree/v1.11.0) 开发的独立中文改版，保留上游 359 款配方。感谢 OpenMemories、Sony-PMCA-RE、FilmCamera、Film-Luts、OpenMemoriesLUT、Andrea Volpato 的 spektrafilm 及 Develop 项目。
 
-[从源码构建与测试](BUILD.md) · [GPL-3.0](LICENSE) · [资源来源及许可](app/assets/NOTICE.txt) · [报告机型表现](https://github.com/xuyimo24-stack/sony-film-sim-cn/issues)
+[从源码构建与测试](BUILD.md) · [GPL-3.0](LICENSE) · [资源来源及许可](app/assets/NOTICE.txt) · [报告机型表现](https://github.com/xuyimo24-stack/sony-film/issues)
 
 本项目与相机及胶片厂商无隶属关系。品牌名称仅用于说明适用机身或模拟风格。仓库不包含索尼固件。

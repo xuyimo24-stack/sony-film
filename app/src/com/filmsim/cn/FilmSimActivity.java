@@ -68,6 +68,9 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
     private static final int MAG_STEP = 100, MAG_LIMIT = 800;
 
     private final BodyProfile body = BodyProfile.current();
+    private final FocusModes focus = new FocusModes();
+    private final boolean a7ii = "ILCE-7M2".equals(body.model);
+    private boolean halfPressed, autofocusStarted;
     private final Handler handler = new Handler();
 
     // Only touch the live pipeline on a body that passed its checks. Track
@@ -96,10 +99,10 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
     private boolean overlay = true;
 
     // Fn menu: one row per setting
-    private static final String[] MENU_ROWS = {"系列", "胶片", "强度", "白平衡", "色温", "动态范围", "光晕", "颗粒",
-            "漏光", "副本尺寸", "前拨轮", "后拨轮", "RAW 格式"};
-    private static final int ROW_BRAND = 0, ROW_FILM = 1, ROW_STRENGTH = 2, ROW_WB = 3, ROW_KELVIN = 4, ROW_DRO = 5,
-            ROW_HALATION = 6, ROW_GRAIN = 7, ROW_LEAK = 8, ROW_SIZE = 9, ROW_FRONT = 10, ROW_REAR = 11, ROW_RAW = 12;
+    private static final String[] MENU_ROWS = {"系列", "胶片", "强度", "对焦模式", "白平衡", "色温", "动态范围", "光晕", "颗粒",
+            "漏光", "保存尺寸", "前拨轮", "后拨轮", "RAW 格式"};
+    private static final int ROW_BRAND = 0, ROW_FILM = 1, ROW_STRENGTH = 2, ROW_FOCUS = 3, ROW_WB = 4, ROW_KELVIN = 5, ROW_DRO = 6,
+            ROW_HALATION = 7, ROW_GRAIN = 8, ROW_LEAK = 9, ROW_SIZE = 10, ROW_FRONT = 11, ROW_REAR = 12, ROW_RAW = 13;
     // What a dial does. Default: front = ISO, rear = shutter speed in S/M and exposure compensation in P/A.
     private static final String[] TURN_NAMES = {"默认", "光圈", "快门速度", "ISO", "曝光补偿", "切换胶片"};
     private static final int TURN_DEFAULT = 0, TURN_APERTURE = 1, TURN_SHUTTER = 2, TURN_ISO = 3, TURN_EV = 4, TURN_FILM = 5;
@@ -275,7 +278,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
                         runOnUiThread(new Runnable() {
                             public void run() {
                                 log("developed " + source + " -> " + result.getName() + " in " + millis + " ms: " + developer.lastTiming + " (" + developer.memNote + ")");
-                                showMessage("已保存副本  " + result.getName() + "   " + (millis / 1000) + " 秒");
+                                showMessage("已保存  " + result.getName() + "   " + (millis / 1000) + " 秒");
                                 if (playback && !deleteRunning && confirmation == null) {
                                     copies = new PlaybackFiles(Environment.getExternalStorageDirectory());
                                     if (darkFilm == null) showPhoto();
@@ -292,7 +295,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
                         runOnUiThread(new Runnable() {
                             public void run() {
                                 log("develop " + source + " failed: " + error);
-                                showMessage("显影失败，请检查存储卡");
+                                showMessage("保存失败，请检查存储卡");
                             }
                         });
                     }
@@ -309,6 +312,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
     protected void onResume() {
         super.onResume();
         pausing = false;
+        focus.reset();
         notifyAppInfo();
         if (library == null) return;
         openLog();
@@ -355,6 +359,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
         applyDro();
         applyModeDial();
         applyEvDial();
+        if (!movieMode) focus.reopen(camera, a7ii);
         applyLook();
         refreshAll();
         handler.removeCallbacks(poll);
@@ -642,6 +647,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
 
     /** Undoes the look and hands the camera back (on exit, and while reviewing photos, like Sony's apps). */
     private void closeCamera() {
+        halfPressed = autofocusStarted = false;
         if (camera == null) return;
         handler.removeCallbacks(poll);
         handler.removeCallbacks(startRecording);
@@ -953,6 +959,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
     private void openMenu(int row) {
         menuOpen = true;
         menuRow = row;
+        if (!movieMode && !takingPicture) focus.refresh(camera, a7ii);
         List<String> brands = menuBrands();
         menuBrand = film != null ? Math.max(0, brands.indexOf(film.brand)) : 0;
         List<FilmLibrary.Film> list = menuFilms(brands.get(menuBrand));
@@ -970,6 +977,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
 
     private void menuMove(int dir) {
         menuRow = (menuRow + dir + MENU_ROWS.length) % MENU_ROWS.length;
+        if (menuRow == ROW_FOCUS && !movieMode && !takingPicture) focus.refresh(camera, a7ii);
         refreshMenu();
     }
 
@@ -995,6 +1003,16 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
                 strength = Math.max(0, Math.min(100, strength + dir * 5));
                 applyLook();
                 refreshFilmBar();
+                break;
+            case ROW_FOCUS:
+                if (movieMode || recording || writingVideo) showMessage("请在拍照模式切换对焦");
+                else if (takingPicture || halfPressed) showMessage("请松开快门再切换");
+                else {
+                    stopMagnifier();
+                    String error = focus.step(camera, a7ii, dir);
+                    if (error != null) showMessage(error);
+                    else ui.message = "";
+                }
                 break;
             case ROW_WB:
                 if (!wbModes.isEmpty()) {
@@ -1027,7 +1045,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
                 break;
             case ROW_SIZE:
                 largeCopy = !largeCopy;
-                showMessage(largeCopy ? "大尺寸显影约需 1 至 2 分钟" : "小尺寸显影更快");
+                showMessage(largeCopy ? "大尺寸保存约需 1 至 2 分钟" : "小尺寸保存更快");
                 break;
             case ROW_FRONT:
                 frontDial = (frontDial + dir + TURN_NAMES.length) % TURN_NAMES.length;
@@ -1148,7 +1166,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
     }
 
     private void developHint() {
-        if (developOn()) showMessage("拍摄后另存副本至 FILMSIMC/DEV");
+        if (developOn()) showMessage("拍摄后会另存一张");
         refreshFilmBar();
     }
 
@@ -1228,6 +1246,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
             FilmNames.brand(brand),
             displayFilm(cur),
             strength + "%",
+            movieMode ? "仅拍照" : focus.label(),
             wbModes.isEmpty() ? "不可用" : wbLabel(wbMode, kelvin),
             !wbModes.contains(WB_KELVIN) ? "不可用" : WB_KELVIN.equals(wbMode) ? kelvin + " K" : "转动转盘启用",
             droLabel(),
@@ -1253,8 +1272,9 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
             else if (!body.compact) keys += "    " + fav;
         }
         if (menuRow == ROW_STRENGTH) keys += "    每次 5%";
+        if (menuRow == ROW_FOCUS) keys = movieMode ? "请切换到拍照模式" : focus.hint();
         if (menuRow == ROW_KELVIN && wbModes.contains(WB_KELVIN)) keys += "    每次 100 K";
-        if (menuRow >= ROW_HALATION && menuRow <= ROW_SIZE) keys = "只处理副本，原片保留";
+        if (menuRow >= ROW_HALATION && menuRow <= ROW_SIZE) keys = "开启后会另存一张";
         if (menuRow == ROW_GRAIN && grain == GRAIN_AUTO) keys = "按胶片感光度自动选择颗粒";
         ui.menu(MENU_ROWS, values, notes, menuRow, strength, keys + (body.compact ? "    MENU 收起" : "    Fn 收起"), credit(cur));
         finder.invalidate();
@@ -1481,6 +1501,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
         try {
             Camera.Parameters p = camera.getNormalCamera().getParameters();
             CameraEx.ParametersModifier m = camera.createParametersModifier(p);
+            if (!movieMode && focus.observe(camera, p) && menuOpen) refreshMenu();
             sceneMode = p.getSceneMode() == null ? "" : p.getSceneMode();
             iso = m.getISOSensitivity();
             evIndex = p.getExposureCompensation();
@@ -1644,9 +1665,9 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
                 opt.sample = !fresh ? 1 : largeCopy ? 2 : 4;
                 opt.monochrome = shotFilm != null && "Black & white".equals(shotFilm.type);
                 opt.seed = source.getName().hashCode() * 31L + shotTime;
-                if (developer.addCopy(source, opt, label) == null) showMessage("副本已满，未覆盖已有文件");
+                if (developer.addCopy(source, opt, label) == null) showMessage("已达保存上限");
             } else {
-                showMessage("未找到可显影的新照片");
+                showMessage("未找到新照片");
             }
         }
     }
@@ -1826,12 +1847,11 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
             return;
         }
         if (displayed == null || !displayed.valid()) {
-            showMessage(playDevShown ? "无法核对副本，请检查存储卡" : "无法单独删除，请用机身回放核对");
+            showMessage(playDevShown ? "请检查存储卡" : "无法单独删除，请用机身回放核对");
             return;
         }
         confirmation = new PlaybackFiles.Confirmation(displayed);
         ui.message = "";
-        ui.deleteCopy = displayed.copy;
         ui.deleteName = displayed.file.getName();
         ui.deleteSelected = false;
         finder.invalidate();
@@ -1841,7 +1861,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
         confirmation = null;
         ui.deleteName = "";
         handler.removeCallbacks(slowDelete);
-        ui.deleteSlow = ui.deleting = ui.deleteSelected = ui.deleteCopy = false;
+        ui.deleteSlow = ui.deleting = ui.deleteSelected = false;
         finder.invalidate();
     }
 
@@ -1891,7 +1911,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
                 String error = "无法确认结果，请检查存储卡";
                 try {
                     if (target.valid()) {
-                        if (target.copy) error = target.deleteCopy() ? null : "副本未删除，请检查存储卡";
+                        if (target.copy) error = target.deleteCopy() ? null : "未删除，请检查存储卡";
                         else error = SonyPhotoIndex.delete(getContentResolver(), entry, target.file);
                     }
                 } catch (Throwable failure) { /* no retry and no direct fallback for a camera shot */ }
@@ -1926,7 +1946,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
                 showPhoto();
             }
         }
-        showMessage(error == null ? (target.copy ? "已删副本，保留原片" : "已删原片  " + target.file.getName()) : error);
+        showMessage(error == null ? "已删除  " + target.file.getName() : error);
     }
 
     private boolean onPlaybackKey(int scan) {
@@ -2178,18 +2198,17 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
         ui.status = developing > 0 ? "保存中 " + developing : "";
         boolean preview = darkFilm != null && showDeveloped;
         ui.brand = preview ? "预览    " + FilmNames.brand(darkFilm.brand)
-                : darkFilm == null && playDevShown ? "显影副本" : "原片";
-        ui.title = preview ? displayFilm(darkFilm) : displayedLabel == null ? "无胶片记录" : displayedLabel;
+                : "";
+        ui.title = preview ? displayFilm(darkFilm) : displayedLabel == null || "无胶片记录".equals(displayedLabel) ? "" : displayedLabel;
         ui.strength = preview ? darkStrength + "%" : "";
         ui.playCount = (playIndex + 1) + "/" + playFiles.size();
         ui.playLine = (playDevShown && !preview && displayed != null ? displayed.file.getName() : playName) + "    " + playExif;
         if (darkFilm != null) {
-            ui.playKeys = body.compact ? "上下换胶片    DISP 对比    Fn 调强度    中心键存副本"
-                    : "上下换胶片    C1 对比    C2 强度    中心键存副本    Fn 菜单";
+            ui.playKeys = body.compact ? "上下换胶片    DISP 对比    Fn 调强度    中心键另存"
+                    : "上下换胶片    C1 对比    C2 强度    中心键另存    Fn 菜单";
         } else {
             String compare = body.compact ? "DISP 对比    " : "C1 对比    ";
-            ui.playKeys = "左右翻页    上下试色    " + (playHasDev ? compare : "") + "Fn 选胶片    "
-                    + (playDevShown ? "删除键删副本" : "删除键删原片");
+            ui.playKeys = "左右翻页    上下试色    " + (playHasDev ? compare : "") + (body.compact ? "删除键删除" : "C4 删除");
         }
         finder.invalidate();
     }
@@ -2274,9 +2293,9 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
         FilmLibrary.Film item = index < 0 ? null : list.get(index);
         String[] values = {FilmNames.brand(brand), displayFilm(item), darkStrength + "%"};
         String[] notes = {(darkBrand + 1) + "/" + brands.size(), (index + 1) + "/" + list.size(),
-                showDeveloped ? fitLabel(item) : "正在看原片"};
+                showDeveloped ? fitLabel(item) : "对比中"};
         ui.menu(DARK_ROWS, values, notes, darkRow, darkStrength,
-                "上下选项    左右调整    中心键存副本    Fn 收起", credit(item));
+                "上下选项    左右调整    中心键另存    Fn 收起", credit(item));
         finder.invalidate();
     }
 
@@ -2339,7 +2358,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
             return;
         }
         if (developer.pending() >= 6) {
-            showMessage("还有 " + developer.pending() + " 张副本正在保存，请稍候");
+            showMessage("还有 " + developer.pending() + " 张正在保存，请稍候");
             return;
         }
         boolean raw = playFile.getName().toUpperCase().endsWith(".ARW");
@@ -2360,11 +2379,11 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
         }
         String out = developer.addCopy(playFile, opt, label == null ? "无胶片记录" : label);
         if (out == null) {
-            showMessage("副本已满，未覆盖已有文件");
+            showMessage("已达保存上限");
             return;
         }
         log("darkroom copy " + playFile.getName() + " -> " + out + " film " + (darkFilm == null ? "none" : darkFilm.name) + " " + darkStrength + "%");
-        showMessage("正在保存  " + out + ".JPG" + (raw ? "    来自 RAW 预览图" : ""));
+        showMessage("正在保存  " + out + ".JPG" + (raw ? "    RAW 预览" : ""));
     }
 
     /**
@@ -2610,8 +2629,12 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
             case ScalarInput.ISV_KEY_S1_1:
                 closeMenu();
                 stopMagnifier();
+                if (halfPressed) return true;
+                halfPressed = true;
+                if (!movieMode && focus.manual()) return true;
                 try {
                     camera.getNormalCamera().autoFocus(null);
+                    autofocusStarted = true;
                 } catch (Throwable t) {
                     log("autoFocus failed: " + t);
                 }
@@ -2763,7 +2786,9 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
         log("up " + scan + " code " + keyCode + " t " + event.getEventTime() + " menu " + menuOpen);
         switch (scan) {
             case ScalarInput.ISV_KEY_S1_1:
-                if (camera != null) {
+                halfPressed = false;
+                if (camera != null && autofocusStarted) {
+                    autofocusStarted = false;
                     try {
                         camera.getNormalCamera().cancelAutoFocus();
                     } catch (Throwable t) {
@@ -2797,7 +2822,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
         }
         if (developer != null && developer.pending() > 0 && System.currentTimeMillis() > exitConfirmUntil) {
             exitConfirmUntil = System.currentTimeMillis() + 3000;
-            showMessage("正在显影，再按 MENU 将取消显影并退出");
+            showMessage("正在保存，再按 MENU 放弃并退出");
             return;
         }
         if (developer != null) developer.cancel();
@@ -2839,7 +2864,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
             ui.status = "录像 " + (sec / 60) + ":" + String.format(Locale.US, "%02d", sec % 60);
         } else if (writingVideo) ui.status = "保存视频";
         else if (movieMode) ui.status = "视频待机";
-        else ui.status = developing > 0 ? "显影中 " + developing : "";
+        else ui.status = developing > 0 ? "保存中 " + developing : "";
         ui.brand = film == null ? "" : FilmNames.brand(film.brand);
         ui.title = film == null ? "原色" : displayFilm(film);
         if (resetFailed) ui.strength = "复位失败  MENU 退出";

@@ -19,7 +19,7 @@ final class FinderLayout {
     String[] exposure = new String[0];
     String playLine = "", playKeys = "", playCount = "", message = "";
     String deleteName = "";
-    boolean deleteCopy, deleteSelected, deleting, deleteSlow;
+    boolean deleteSelected, deleting, deleteSlow;
     String[] labels, values, details;
     String hints = "", credit = "";
     int selected;
@@ -136,22 +136,20 @@ final class FinderLayout {
     private void drawDelete(Pen pen, float w, float h) {
         // Centre the question between the 36-unit top and 62-unit bottom strips.
         float x = w / 2, y = (h - 26) / 2;
-        float half = 210;
-        String action = deleteCopy ? "删除副本" : "删除原片";
-        String warning = deleteCopy ? "删除后无法恢复，原片会保留" : "原片无法恢复，已存副本会保留";
+        float half = 175;
         pen.rect(0x55000000, 0, 36, w, h - 98);
         pen.rect(0xff101316, x - half, y - 86, 2 * half, 172);
-        centre(pen, WHITE, action + "？", x, y - 60, 21);
+        centre(pen, WHITE, "删除这张照片？", x, y - 54, 26);
         // Never elide the extension or last digits of a deletion target.
-        float size = 25;
+        float size = 20;
         float span = pen.measure(deleteName, size);
         if (span > 2 * (half - SIDE)) size *= 2 * (half - SIDE) / span;
-        centre(pen, WHITE, deleteName, x, y - 21, size);
-        centre(pen, GREY, warning, x, y + 16, 18);
+        centre(pen, WHITE, deleteName, x, y - 17, size);
+        centre(pen, GREY, "删除后无法恢复", x, y + 15, 17);
         pen.rect(0xff31363b, x - half, y + 42, 2 * half, 44);
         pen.rect(ORANGE, deleteSelected ? x : x - half, y + 42, half, 44);
         centre(pen, deleteSelected ? WHITE : INK, "取消", x - half / 2, y + 64, 21);
-        centre(pen, deleteSelected ? INK : WHITE, action, x + half / 2, y + 64, 21);
+        centre(pen, deleteSelected ? INK : WHITE, "删除", x + half / 2, y + 64, 21);
     }
 
     private void drawMenu(Pen pen, float w, float h) {

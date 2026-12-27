@@ -133,15 +133,15 @@ public final class Preview {
             ui.playback = true;
             ui.brand = "预览    " + ui.brand;
             ui.playLine = "DSC00428.JPG    1/250   ISO 400   ";
-            ui.playKeys = compact ? "上下换胶片    DISP 对比    Fn 调强度    中心键存副本" : "上下换胶片    C1 对比    C2 强度    中心键存副本    Fn 菜单";
+            ui.playKeys = compact ? "上下换胶片    DISP 对比    Fn 调强度    中心键另存" : "上下换胶片    C1 对比    C2 强度    中心键另存    Fn 菜单";
             ui.playCount = "8/24";
         } else if (selection >= 0) {
             List<String> items = groups.get(group);
             String bi = (new ArrayList<>(groups.keySet()).indexOf(group) + 1) + "/" + groups.size();
             String fi = (items.indexOf(original) + 1) + "/" + items.size();
-            String[] labels = {"系列", "胶片", "强度", "白平衡", "色温", "动态范围", "光晕", "颗粒",
-                    "漏光", "副本尺寸", "前拨轮", "后拨轮", "RAW 格式"};
-            String[] values = {ui.brand, ui.title, ui.strength, "荧光灯 暖白", "转动转盘启用", "等级 5",
+            String[] labels = {"系列", "胶片", "强度", "对焦模式", "白平衡", "色温", "动态范围", "光晕", "颗粒",
+                    "漏光", "保存尺寸", "前拨轮", "后拨轮", "RAW 格式"};
+            String[] values = {ui.brand, ui.title, ui.strength, "AF-S    单次对焦", "荧光灯 暖白", "转动转盘启用", "等级 5",
                     "关", "自动    适中", "开    每张随机", "大    JPEG 原宽 1/2", "默认    ISO",
                     "默认    S/M 快门    P/A 曝光补偿", "未压缩"};
             String[] details = new String[labels.length];
@@ -152,9 +152,10 @@ public final class Preview {
             if (!compact && selection <= 1) keys += "    C2 收藏";
             if (selection == 1) keys = compact ? "左右换胶片    中心键取消收藏    删除键关闭胶片" : "左右换胶片    C2 收藏    删除键关闭胶片";
             if (selection == 2) keys += "    每次 5%";
-            if (selection == 4) keys += "    每次 100 K";
-            if (selection >= 6 && selection <= 9) keys = "只处理副本，原片保留";
-            if (selection == 7) keys = "按胶片感光度自动选择颗粒";
+            if (selection == 3) keys = "左右切换    拍静物";
+            if (selection == 5) keys += "    每次 100 K";
+            if (selection >= 7 && selection <= 10) keys = "开启后会另存一张";
+            if (selection == 8) keys = "按胶片感光度自动选择颗粒";
             ui.menu(labels, values, details, selection, strength, keys + (compact ? "    MENU 收起" : "    Fn 收起"), credit);
         }
         return ui;
@@ -163,16 +164,15 @@ public final class Preview {
     private static FinderLayout review(String group, String film, boolean compact, boolean copy, boolean confirm) {
         FinderLayout ui = new FinderLayout();
         ui.playback = true;
-        ui.brand = copy ? "显影副本" : "原片";
+        ui.brand = "";
         ui.title = FilmNames.brand(group) + "  " + FilmNames.film(film) + "  100%";
         String name = copy ? "DV00428.JPG" : "DSC00428.JPG";
         ui.playLine = name + "    1/250   ISO 400";
         ui.playKeys = "左右翻页    上下试色    " + (compact ? "DISP" : "C1")
-                + " 对比    Fn 选胶片    删除键" + (copy ? "删副本" : "删原片");
+                + " 对比    " + (compact ? "删除键删除" : "C4 删除");
         ui.playCount = "8/24";
         if (confirm) {
             ui.deleteName = name;
-            ui.deleteCopy = copy;
         }
         return ui;
     }
@@ -302,13 +302,14 @@ public final class Preview {
         g.drawImage(live, 0, 0, null); g.drawImage(fn, W + 12, 0, null);
         g.dispose();
         ImageIO.write(pair, "png", new File("live-fn.png"));
-        render(photo, frame("Fujifilm", CHOICE, 3), "white-balance");
+        render(photo, frame("Fujifilm", CHOICE, 3), "focus");
+        render(photo, frame("Fujifilm", CHOICE, 4), "white-balance");
         int checked = 0;
         for (int[] size : sizes) {
             Pen pen = new Pen(size[0], size[1], null);
             for (Map.Entry<String,List<String>> group : groups.entrySet()) {
                 for (String film : group.getValue()) {
-                    for (int scene = -2; scene <= 12; scene++) {
+                    for (int scene = -2; scene <= 13; scene++) {
                         pen.draw(frame(group.getKey(), film, scene));
                         pen.draw(frame(group.getKey(), film, scene, true));
                         checked += 2;
@@ -329,7 +330,7 @@ public final class Preview {
             }
         }
         System.out.println("PASS: " + checked + " layouts, " + rows.size() + " films, " + sizes.length
-                + " sizes, two control schemes, live / darkroom / Fn selections 1-13 / original and copy playback"
+                + " sizes, two control schemes, live / darkroom / Fn selections 1-14 / file playback"
                 + " / cancel or confirm deletion / busy. No clipped or overlapping text.");
     }
 }

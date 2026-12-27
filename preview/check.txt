@@ -3,4 +3,4 @@ Font: Finder SC Regular (embedded)
 PASS: styles.png from chelsea.png, original + 7 distinct looks at 100%.
 PASS: ricoh.png from chelsea.png, original + 10 distinct looks at 100%.
 Sample: coffee.png, ../app/assets/films/153.bin at 75%
-PASS: 138368 layouts, 376 films, 8 sizes, two control schemes, live / darkroom / Fn selections 1-13 / original and copy playback / cancel or confirm deletion / busy. No clipped or overlapping text.
+PASS: 144384 layouts, 376 films, 8 sizes, two control schemes, live / darkroom / Fn selections 1-14 / file playback / cancel or confirm deletion / busy. No clipped or overlapping text.
