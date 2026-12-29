@@ -583,6 +583,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
     /** Reopens the camera in photo or movie mode, keeping the film look. */
     private void switchMode(boolean movie) {
         if (movie == movieMode && camera != null) return;
+        if (!movieMode) focus.beforeClose(camera);
         closeCamera();
         movieMode = movie;
         if (openCamera()) startShooting();
@@ -1720,6 +1721,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
             return;
         }
         closeMenu();
+        focus.beforeClose(camera);
         closeCamera();
         shotFilms = readShotLog();
         copies = new PlaybackFiles(Environment.getExternalStorageDirectory());
@@ -1763,20 +1765,13 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
         darkLook = null;
         darkMenuOpen = false;
         ui.dismiss();
-        try {
-            if (playView != null) playView.setOptimizedImage(null);
-        } catch (Throwable t) {
-            log("clear image failed: " + t);
-        }
-        releasePlayImage();
+        clearPlaybackFrame();
+        playFile = null;
         repaintSoon();
         if (devView != null) {
-            devView.setImageBitmap(null);
             root.removeView(devView);
             devView = null;
         }
-        releaseDevBitmap();
-        releaseDevImage();
         setOverlayColour(false);
         if (playView != null) {
             root.removeView(playView);
@@ -1790,6 +1785,25 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
         ui.playback = false;
         surfaceView.setVisibility(View.VISIBLE);
         if (reopen && openCamera()) startShooting();
+    }
+
+    /** Detach both layers before recycling their buffers or assigning a new photo. */
+    private void clearPlaybackFrame() {
+        if (playView != null) {
+            playView.setVisibility(View.INVISIBLE);
+            try {
+                playView.setOptimizedImage(null);
+            } catch (Throwable t) {
+                log("clear image failed: " + t);
+            }
+        }
+        if (devView != null) {
+            devView.setVisibility(View.GONE);
+            devView.setImageBitmap(null);
+        }
+        releasePlayImage();
+        releaseDevImage();
+        releaseDevBitmap();
     }
 
     private void releaseDevImage() {
@@ -1900,11 +1914,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
         confirmation = null;
         previewGen++;
         finder.invalidate();
-        try { playView.setOptimizedImage(null); } catch (Throwable ignored) { }
-        releasePlayImage();
-        releaseDevImage();
-        devView.setImageBitmap(null);
-        releaseDevBitmap();
+        clearPlaybackFrame();
         // Camera access was already relinquished on entry to playback. Keep blocking I/O off the UI.
         new Thread(new Runnable() {
             public void run() {
@@ -2056,6 +2066,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
         previewGen++;
         displayed = null;
         displayedLabel = null;
+        clearPlaybackFrame();
         String data = playFiles.get(playIndex).data;
         String folder = null;
         boolean originalShown = false;
@@ -2082,13 +2093,9 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
                 name = ci.getAttribute(AvindexContentInfo.TAG_DCF_TBL_FILE_NAME);
                 folder = ci.getAttribute(AvindexContentInfo.TAG_DCF_TBL_DIR_NAME);
             }
-            playView.setDisplayType(OptimizedImageView.DisplayType.DISPLAY_TYPE_CENTER_INNER);
-            playView.setOptimizedImage(img);
-            originalShown = img != null;
         } catch (Throwable t) {
-            log("showPhoto failed: " + t);
+            log("decode original failed: " + t);
         }
-        releasePlayImage();
         playImage = img;
         if (name == null || name.length() == 0 || folder == null) {
             try {
@@ -2112,14 +2119,12 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
         playExif = info;
         // while a film is being tried the original shows first, then the preview replaces it
         boolean previewing = darkFilm != null && showDeveloped;
-        if (!hasDev || !showDeveloped || previewing) {
-            devView.setImageBitmap(null);
-            releaseDevBitmap();
-            devView.setVisibility(View.GONE);
-        }
         boolean devShown = false;
-        String via = "";
-        releaseDevImage();
+        try {
+            playView.setDisplayType(OptimizedImageView.DisplayType.DISPLAY_TYPE_CENTER_INNER);
+        } catch (Throwable t) {
+            log("set playback display type failed: " + t);
+        }
         if (hasDev && showDeveloped && !previewing) {
             // Sony's viewer shows full colour; try it first
             try {
@@ -2132,39 +2137,31 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
                 devImage = null;
             }
             if (devImage != null) {
-                devView.setImageBitmap(null);
-                releaseDevBitmap();
-                devView.setVisibility(View.GONE);
-                playView.setVisibility(View.VISIBLE);
                 try {
                     playView.setOptimizedImage(devImage);
+                    playView.setVisibility(View.VISIBLE);
                     devShown = true;
-                    via = "viewer";
                 } catch (Throwable t) {
                     log("viewer show of copy failed: " + t);
-                    releaseDevImage();
+                    // A failed surface update can still leave the viewer holding this image.
+                    // Keep it alive until the next clear, when the view is detached.
+                    playView.setVisibility(View.INVISIBLE);
                 }
             }
-            if (!devShown && showDevCopy(dev, orientation)) {
-                // Sony's viewer draws on its own layer above the app's views, so hide it under the overlay copy
-                playView.setVisibility(View.INVISIBLE);
-                devShown = true;
-                via = "overlay";
-            }
+            if (!devShown) devShown = showDevCopy(dev, orientation);
         }
-        if (!devShown) {
-            playView.setVisibility(View.VISIBLE);
-            if (img != null) {
-                try {
-                    playView.setOptimizedImage(img);
-                    originalShown = true;
-                } catch (Throwable t) {
-                    log("re-show original failed: " + t);
-                }
+        if (!devShown && img != null) {
+            try {
+                playView.setOptimizedImage(img);
+                playView.setVisibility(View.VISIBLE);
+                originalShown = true;
+            } catch (Throwable t) {
+                log("show original failed: " + t);
             }
         }
         // Sony's viewer seems to render a RAW afresh, without the film look; the saved preview inside the ARW has it
-        plainPreview = !devShown && darkFilm == null && playFile != null && playFile.getName().toUpperCase().endsWith(".ARW");
+        plainPreview = showDeveloped && !devShown && darkFilm == null && playFile != null
+                && playFile.getName().toUpperCase(Locale.US).endsWith(".ARW");
         if (plainPreview) {
             if (previewWorker == null) {
                 previewWorker = new PreviewWorker();
@@ -2173,7 +2170,6 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
             int[] ramp = new int[1024];
             for (int i = 0; i < 1024; i++) ramp[i] = i;
             previewWorker.request(playFile, playOrientation, new FilmLook(ramp, IDENTITY, 100), ++previewGen);
-            via = "embedded preview";
         }
         if (devShown) {
             displayed = new PlaybackFiles.Target(card, playFile, dev);
@@ -2187,7 +2183,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
         playHasDev = hasDev;
         playDevShown = devShown;
         refreshPlayInfo();
-        if (img == null && !devShown) showMessage("无法显示这张照片");
+        if (!originalShown && !devShown && !plainPreview && !previewing) showMessage("无法显示这张照片");
         if (previewing) requestPreview();
     }
 
@@ -2397,6 +2393,8 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
         private boolean pending, quit;
         // the photo on screen, decoded once
         private File baseFile;
+        private long baseSize, baseModified;
+        private int baseOrientation;
         private int[] base, out;
         private int bw, bh;
 
@@ -2446,19 +2444,29 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
                 }
                 try {
                     final long t0 = System.currentTimeMillis();
-                    final boolean fresh = !f.equals(baseFile);
+                    long sizeOnDisk = f.length(), modified = f.lastModified();
+                    final boolean fresh = !f.equals(baseFile) || orientation != baseOrientation
+                            || sizeOnDisk != baseSize || modified != baseModified;
                     if (fresh) {
                         baseFile = null;
                         base = null;
                         load(f, orientation);
                         baseFile = f;
-                        if (superseded()) continue;
+                        baseSize = sizeOnDisk;
+                        baseModified = modified;
+                        baseOrientation = orientation;
                     }
+                    if (superseded()) continue;
                     final long t1 = System.currentTimeMillis();
-                    if (out == null || out.length != base.length) out = new int[base.length];
-                    System.arraycopy(base, 0, out, 0, base.length);
-                    if (!look.isIdentity()) look.apply(out, 0, out.length);
-                    final Bitmap b = Bitmap.createBitmap(out, bw, bh, Bitmap.Config.ARGB_8888);
+                    int[] pixels = base;
+                    if (!look.isIdentity()) {
+                        if (out == null || out.length != base.length) out = new int[base.length];
+                        System.arraycopy(base, 0, out, 0, base.length);
+                        look.apply(out, 0, out.length);
+                        pixels = out;
+                    }
+                    if (superseded()) continue;
+                    final Bitmap b = Bitmap.createBitmap(pixels, bw, bh, Bitmap.Config.ARGB_8888);
                     final long t2 = System.currentTimeMillis();
                     final String size = bw + "x" + bh, name = f.getName();
                     runOnUiThread(new Runnable() {
@@ -2484,70 +2492,60 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
 
         /** Decodes the photo (or the preview inside a RAW) at roughly screen size into base. */
         private void load(File f, int orientation) throws IOException {
-            BitmapFactory.Options o = new BitmapFactory.Options();
-            o.inJustDecodeBounds = true;
-            byte[] jpeg = null;
-            if (f.getName().toUpperCase().endsWith(".ARW")) {
-                jpeg = ArwPreview.read(f);
-                if (jpeg == null) throw new IOException("no preview inside the RAW file");
-                BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length, o);
-            } else {
-                BitmapFactory.decodeFile(f.getPath(), o);
+            Bitmap b = decodePlaybackBitmap(f, orientation, 640);
+            try {
+                bw = b.getWidth();
+                bh = b.getHeight();
+                int[] px = new int[bw * bh];
+                b.getPixels(px, 0, bw, 0, 0, bw, bh);
+                base = px;
+            } finally {
+                b.recycle();
             }
-            o.inJustDecodeBounds = false;
-            o.inSampleSize = 1;
-            while (o.outWidth / (o.inSampleSize * 2) >= 640) o.inSampleSize *= 2;
-            Bitmap b = jpeg != null ? BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length, o) : BitmapFactory.decodeFile(f.getPath(), o);
-            jpeg = null;
-            if (b == null) throw new IOException("cannot decode " + f.getName());
-            int deg = orientation == 6 ? 90 : orientation == 3 ? 180 : orientation == 8 ? 270 : 0;
-            if (deg != 0) {
-                Matrix m = new Matrix();
-                m.postRotate(deg);
-                Bitmap r = Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
-                if (r != b) b.recycle();
-                b = r;
-            }
-            bw = b.getWidth();
-            bh = b.getHeight();
-            int[] px = new int[bw * bh];
-            b.getPixels(px, 0, bw, 0, 0, bw, bh);
-            b.recycle();
-            base = px;
+        }
+    }
+
+    private static Bitmap decodePlaybackBitmap(File file, int orientation, int size) throws IOException {
+        byte[] jpeg = null;
+        if (file.getName().toUpperCase(Locale.US).endsWith(".ARW")) {
+            jpeg = ArwPreview.read(file);
+            if (jpeg == null) throw new IOException("no preview inside the RAW file");
+        }
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inJustDecodeBounds = true;
+        if (jpeg == null) BitmapFactory.decodeFile(file.getPath(), options);
+        else BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length, options);
+        if (options.outWidth <= 0 || options.outHeight <= 0) throw new IOException("invalid image dimensions");
+        options.inJustDecodeBounds = false;
+        options.inSampleSize = PlaybackFiles.previewSampleSize(options.outWidth, options.outHeight, size);
+        Bitmap decoded = jpeg == null ? BitmapFactory.decodeFile(file.getPath(), options)
+                : BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length, options);
+        if (decoded == null) throw new IOException("cannot decode " + file.getName());
+        int degrees = orientation == 6 ? 90 : orientation == 3 ? 180 : orientation == 8 ? 270 : 0;
+        if (degrees == 0) return decoded;
+        Bitmap rotated = null;
+        try {
+            Matrix matrix = new Matrix();
+            matrix.postRotate(degrees);
+            rotated = Bitmap.createBitmap(decoded, 0, 0, decoded.getWidth(), decoded.getHeight(), matrix, true);
+            return rotated;
+        } finally {
+            if (rotated != decoded) decoded.recycle();
         }
     }
 
     /** Decodes the developed copy at screen size and shows it over the original. */
     private boolean showDevCopy(File dev, int orientation) {
-        devView.setImageBitmap(null);
-        releaseDevBitmap();
         try {
-            BitmapFactory.Options o = new BitmapFactory.Options();
-            o.inJustDecodeBounds = true;
-            BitmapFactory.decodeFile(dev.getPath(), o);
-            o.inJustDecodeBounds = false;
-            o.inSampleSize = 1;
-            while (o.outWidth / (o.inSampleSize * 2) >= 800) o.inSampleSize *= 2;
-            Bitmap b = BitmapFactory.decodeFile(dev.getPath(), o);
-            if (b == null) {
-                devView.setVisibility(View.GONE);
-                return false;
-            }
-            int deg = orientation == 6 ? 90 : orientation == 3 ? 180 : orientation == 8 ? 270 : 0;
-            if (deg != 0) {
-                Matrix m = new Matrix();
-                m.postRotate(deg);
-                Bitmap r = Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
-                if (r != b) b.recycle();
-                b = r;
-            }
-            devBitmap = b;
-            devView.setImageBitmap(b);
+            devBitmap = decodePlaybackBitmap(dev, orientation, 800);
+            devView.setImageBitmap(devBitmap);
             devView.setVisibility(View.VISIBLE);
             return true;
         } catch (Throwable t) {
             log("showDevCopy failed: " + t);
             devView.setVisibility(View.GONE);
+            devView.setImageBitmap(null);
+            releaseDevBitmap();
             return false;
         }
     }
@@ -2631,7 +2629,7 @@ public class FilmSimActivity extends Activity implements SurfaceHolder.Callback,
                 stopMagnifier();
                 if (halfPressed) return true;
                 halfPressed = true;
-                if (!movieMode && focus.manual()) return true;
+                if (!movieMode && focus.manual(camera)) return true;
                 try {
                     camera.getNormalCamera().autoFocus(null);
                     autofocusStarted = true;

@@ -13,6 +13,15 @@ import java.util.Map;
 final class PlaybackFiles {
     static final String SLOTS = "V23456789ABCDEFGHJKLMNPQRSTUWXYZ";
 
+    /** Android's JPEG decoder rounds the sample factor down to a power of two. */
+    static int previewSampleSize(int width, int height, int target) {
+        if (width <= 0 || height <= 0 || target <= 0) throw new IllegalArgumentException("Invalid preview size");
+        int edge = Math.max(width, height);
+        int sample = 1;
+        while (edge / sample / 2 >= target) sample *= 2;
+        return sample;
+    }
+
     static String outName(String photo, char slot) {
         StringBuilder digits = new StringBuilder();
         for (char c : photo.toCharArray()) {

@@ -35,6 +35,14 @@ final class FocusModes {
         return AUTO.equals(mode) ? AUTO : "";
     }
 
+    private static String readLive(CameraEx camera) {
+        if (camera == null) return "";
+        try { return read(camera, camera.getNormalCamera().getParameters()); }
+        catch (RuntimeException ignored) { }
+        catch (LinkageError ignored) { }
+        return "";
+    }
+
     boolean observe(CameraEx camera, Camera.Parameters p) {
         String before = current;
         try { current = read(camera, p); }
@@ -91,12 +99,23 @@ final class FocusModes {
 
     boolean manual() { return MF.equals(current); }
 
+    // The focus switch may have moved since the last exposure poll.
+    boolean manual(CameraEx camera) {
+        String actual = readLive(camera);
+        return actual.length() == 0 ? manual() : MF.equals(actual);
+    }
+
     private boolean canChange() {
         return !choices.isEmpty() && (choices.size() > 1 || !choices.contains(current));
     }
 
-    /** Only restore a successful user choice after in-app playback, never across application launches. */
+    /** Explicit choices can survive an in-app camera reopen. */
     void reset() { requested = null; choices.clear(); current = ""; }
+
+    void beforeClose(CameraEx camera) {
+        // A mode selected at the lens or on the body takes precedence over the previous menu choice.
+        if (requested != null && !requested.equals(readLive(camera))) requested = null;
+    }
 
     void reopen(CameraEx camera, boolean a7ii) {
         refresh(camera, a7ii);
@@ -111,8 +130,10 @@ final class FocusModes {
         int pos = choices.indexOf(current), count = choices.size();
         if (pos < 0) pos = direction > 0 ? -1 : 0;
         String next = choices.get((pos + direction + count) % count);
-        requested = null;
-        if (!apply(camera, next)) return "切换未确认，请检查镜头或机身设置";
+        if (!apply(camera, next)) {
+            if (!current.equals(requested)) requested = null;
+            return "切换未确认，请检查镜头或机身设置";
+        }
         requested = current;
         return null;
     }
@@ -131,10 +152,7 @@ final class FocusModes {
             submitted = true;
         } catch (RuntimeException ignored) {
         } catch (LinkageError ignored) { }
-        current = "";
-        try { observe(camera, camera.getNormalCamera().getParameters()); }
-        catch (RuntimeException ignored) { }
-        catch (LinkageError ignored) { }
+        current = readLive(camera);
         return submitted && next.equals(current);
     }
 }
