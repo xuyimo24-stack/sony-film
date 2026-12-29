@@ -4,7 +4,7 @@
 
 ## 机内 APK
 
-**[A7 II 专版 cn.7](https://github.com/xuyimo24-stack/sony-film/releases/download/v1.11.0-cn.7/FilmSim-CN-1.11.0-cn.7-ILCE-7M2.apk)** 已通过桌面检查，待真机验证。
+**[A7 II 专版 cn.8](https://github.com/xuyimo24-stack/sony-film/releases/download/v1.11.0-cn.8/FilmSim-CN-1.11.0-cn.8-ILCE-7M2.apk)** 新增绿色合焦框和可分别开启的三分网格、水平仪。已通过桌面与 APK 检查，待真机验证。
 
 其余机型和自动识别版使用 **1.11.0-cn.6**。 25 个配置均完成桌面机型匹配测试。本版尚无机身试拍结果。机身具备 PlayMemories Camera Apps 平台，仍可能缺少所需的颜色接口或按键。首次试用前请阅读 [安装与按键](../使用说明.md)。
 
@@ -14,7 +14,7 @@
 
 | 相机 | 机身型号与专版下载 | 依据与限制 |
 |---|---|---|
-| A7 II | [ILCE-7M2 · cn.7](https://github.com/xuyimo24-stack/sony-film/releases/download/v1.11.0-cn.7/FilmSim-CN-1.11.0-cn.7-ILCE-7M2.apk) | cn.7 的对焦与回放修复通过桌面检查。固件 4.01 曾完成 cn.6 自动识别版安装与版本回读 |
+| A7 II | [ILCE-7M2 · cn.8](https://github.com/xuyimo24-stack/sony-film/releases/download/v1.11.0-cn.8/FilmSim-CN-1.11.0-cn.8-ILCE-7M2.apk) | cn.8 待真机验证。固件 4.01 曾完成 cn.6 自动识别版安装与版本回读 |
 | A7R II | [ILCE-7RM2](https://github.com/xuyimo24-stack/sony-film/releases/download/v1.11.0-cn.6/FilmSim-CN-1.11.0-cn.6-ILCE-7RM2.apk) | [英文版 JPEG 反馈](https://github.com/jegly/sonyalpha-film/issues/2) |
 | A7S II | [ILCE-7SM2](https://github.com/xuyimo24-stack/sony-film/releases/download/v1.11.0-cn.6/FilmSim-CN-1.11.0-cn.6-ILCE-7SM2.apk) | [英文版 JPEG 反馈](https://github.com/jegly/sonyalpha-film/issues/2) |
 | A7 | [ILCE-7](https://github.com/xuyimo24-stack/sony-film/releases/download/v1.11.0-cn.6/FilmSim-CN-1.11.0-cn.6-ILCE-7.apk) | [英文版基础拍摄反馈](https://github.com/jegly/sonyalpha-film/issues/7)，C3 和自定义 LUT 有限制 |
