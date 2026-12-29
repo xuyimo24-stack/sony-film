@@ -25,6 +25,18 @@ public class ReviewTest {
         return Files.write(new File(d, name).toPath(), new byte[]{(byte)value}).toFile();
     }
     public static void main(String[] args) throws Exception {
+        expect(PlaybackFiles.previewSampleSize(6000, 4000, 640) == 8);
+        expect(PlaybackFiles.previewSampleSize(4000, 6000, 640) == 8);
+        expect(PlaybackFiles.previewSampleSize(600, 12000, 800) == 8);
+        expect(PlaybackFiles.previewSampleSize(1279, 640, 640) == 1);
+        expect(PlaybackFiles.previewSampleSize(1280, 640, 640) == 2);
+        expect(PlaybackFiles.previewSampleSize(420, 560, 640) == 1);
+        try {
+            PlaybackFiles.previewSampleSize(6000, -1, 640);
+            throw new AssertionError("invalid image dimensions accepted");
+        } catch (IllegalArgumentException expected) {
+            checks++;
+        }
         File card = new File(args[0]);
         File d = new File(card, "DCIM/100MSDCF");
         File dev = new File(card, "FILMSIMC/DEV");

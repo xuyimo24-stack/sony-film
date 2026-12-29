@@ -59,6 +59,62 @@ import java.util.Arrays;
 public class CheckFocus {
     static int cases;
     static void expect(boolean ok){if(!ok)throw new AssertionError("check "+(cases+1)); cases++;}
+
+    static void checkRejectedSwitch() {
+        CameraEx ex=new CameraEx();
+        FocusModes m=new FocusModes();
+        ex.caps.modes=Arrays.asList("af-s","af-c","manual");
+        ex.c.state.mode="af-s";
+        expect(m.step(ex,true,1)==null && m.label().startsWith("AF-C"));
+        ex.c.reject=true;
+        expect(m.step(ex,true,1)!=null && m.label().startsWith("AF-C"));
+        m.beforeClose(ex);
+        ex.c.reject=false;
+        ex.c.state.mode="af-s";
+        m.reopen(ex,true);
+        expect(m.label().startsWith("AF-C"));
+    }
+
+    static void checkBodyChangeBeforeClose() {
+        CameraEx ex=new CameraEx();
+        FocusModes m=new FocusModes();
+        ex.caps.modes=Arrays.asList("auto","dmf","manual");
+        ex.caps.drives=Arrays.asList("af-s","af-c");
+        ex.c.state.mode="auto"; ex.c.state.drive="af-s";
+        expect(m.step(ex,true,1)==null && m.label().startsWith("AF-C"));
+        ex.c.state.mode="manual";
+        m.beforeClose(ex);
+        int before=ex.c.writes;
+        m.reopen(ex,true);
+        expect(m.manual() && ex.c.writes==before);
+
+        expect(m.step(ex,true,1)==null && m.label().startsWith("AF-S"));
+        ex.c.unreadable=true;
+        m.beforeClose(ex);
+        ex.c.unreadable=false; ex.c.state.mode="dmf";
+        before=ex.c.writes;
+        m.reopen(ex,true);
+        expect(m.label().startsWith("DMF") && ex.c.writes==before);
+    }
+
+    static void checkHalfPress() {
+        CameraEx ex=new CameraEx();
+        FocusModes m=new FocusModes();
+        ex.caps.modes=Arrays.asList("auto","dmf","manual");
+        ex.caps.drives=Arrays.asList("af-s","af-c");
+        ex.c.state.mode="auto"; ex.c.state.drive="af-s";
+        m.refresh(ex,true);
+
+        ex.c.state.mode="manual";
+        expect(!m.manual() && m.manual(ex));
+        m.refresh(ex,true);
+        ex.c.state.mode="dmf";
+        expect(m.manual() && !m.manual(ex));
+
+        ex.c.unreadable=true;
+        expect(m.manual(ex) && ex.c.writes==0);
+    }
+
     public static void main(String[] args) {
         CameraEx ex=new CameraEx();
         FocusModes m=new FocusModes();
@@ -100,6 +156,9 @@ public class CheckFocus {
         before=ex.c.writes;
         expect(m.step(ex,true,1)!=null && before==ex.c.writes);
         m.refresh(null,true);expect("机身设置".equals(m.label()));
+        checkRejectedSwitch();
+        checkBodyChangeBeforeClose();
+        checkHalfPress();
         System.out.println("PASS: "+cases+" focus mode, lens limit and readback checks");
     }
 }"""

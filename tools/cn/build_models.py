@@ -7,13 +7,16 @@ import re
 import shutil
 import subprocess as sp
 import tempfile
+from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 from test_models import ROOT, model_ids, test
 
-VERSION = '1.11.0-cn.6'
+VERSION = ET.parse(ROOT / 'app' / 'AndroidManifest.xml').getroot().attrib[
+    '{http://schemas.android.com/apk/res/android}versionName'
+]
 NAME = 'FilmSim-CN-' + VERSION
 BASE = ROOT / 'app' / (NAME + '.apk')
-OUT = ROOT / 'build' / 'release-cn6'
+OUT = ROOT / 'build' / ('release-' + VERSION.rsplit('-', 1)[-1].replace('.', ''))
 KEYS = Path(os.getenv('FILMSIM_KEYS', Path.home()/'.local/share/filmsim-cn/signing'))
 SDK = Path(os.getenv('ANDROID_SDK_ROOT', Path.home()/'Android/Sdk'))
 BT = Path(os.getenv('BT', SDK/'build-tools/36.0.0'))
