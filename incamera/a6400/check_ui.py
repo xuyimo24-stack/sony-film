@@ -45,13 +45,18 @@ DEFS = r"""
 #define LANG_ZH_CN 1
 #define LANG_EN 2
 #define LIVE_N_PRESETS 11u
+#define MAX_CUSTOM_LUTS 18u
+#define MAX_BELT_SLOTS 19u
 #define ml_strcmp strcmp
+struct vec2_bits { uint32_t x, y; };
 struct live_state {
-    unsigned cursor, pack_len, pack_slots[29], custom_cnt, adj_slot, strength;
+    unsigned cursor, pack_len, pack_slots[MAX_BELT_SLOTS], custom_cnt, adj_slot, strength;
+    unsigned geom_saved;
+    struct { struct vec2_bits pos, scale; } orig_g[7];
     int contrast, shadows, sat, highlights, warmth, tint;
-    struct { char name[16]; } custom[18];
+    struct { char name[16]; } custom[MAX_CUSTOM_LUTS];
 };
-struct widget { const char *label; int visible, value, selected; };
+struct widget { const char *label; int visible, value, selected; struct vec2_bits pos, scale; };
 enum {WID_TITLE_LBL=7, WID_NAME_LBL, WID_PARAM_LBL};
 static struct widget w[10];
 static int language=1;
@@ -72,8 +77,88 @@ typedef void (*update_dim_fn)(void*);
 #define FN_BTN_SET_VALUE set_val
 #define FN_BTN_SET_FOCUS set_focus
 #define FN_UPDATE_BELT_DIM mock_dim
+typedef void (*set_vec2_fn)(void*,const struct vec2_bits*);
+static void set_pos(void *p,const struct vec2_bits *v){((struct widget *)p)->pos=*v;}
+static void set_scale(void *p,const struct vec2_bits *v){((struct widget *)p)->scale=*v;}
+#define PLT_SET_LOCAL_POS set_pos
+#define PLT_SET_LOCAL_SCALE set_scale
 """
 TEST = r"""
+static void check_redraw_and_restore(void) {
+    int view[512]={0};
+    struct live_state state={0};
+    language=1;
+    state.cursor=1;
+    state.pack_len=2;
+    state.pack_slots[1]=LIVE_N_PRESETS;
+    state.custom_cnt=1;
+
+    /* Text setters only receive displayable names, including exact-length UTF-8. */
+    const char *valid[]={"123456789012345", "12345华华彩", "单色高反差", "Caf\xc3\xa9", "A\xf0\x9f\x8e\x9e"};
+    for (unsigned i=0; i<sizeof(valid)/sizeof(valid[0]); i++) {
+        strcpy(state.custom[0].name,valid[i]);
+        refresh_lut_ui(view,&state,0);
+        assert(!strcmp(w[WID_NAME_LBL].label,valid[i]));
+    }
+    const char *unreadable[]={"", "X\nY", "\xc0\xb0", "1234567890123\xe4\xb8", "\xed\xa0\x80", "\xf4\x90\x80\x80"};
+    const char *fallback[]={"卡內濾鏡","卡内滤镜","SD LUT"};
+    for (int lang=0; lang<3; lang++) {
+        language=lang;
+        for (unsigned i=0; i<sizeof(unreadable)/sizeof(unreadable[0]); i++) {
+            strcpy(state.custom[0].name,unreadable[i]);
+            refresh_lut_ui(view,&state,0);
+            assert(!strcmp(w[WID_NAME_LBL].label,fallback[lang]));
+            assert(!strcmp(state.custom[0].name,unreadable[i]));
+        }
+    }
+    language=1;
+    memset(state.custom[0].name,'x',sizeof(state.custom[0].name));
+    refresh_lut_ui(view,&state,0);
+    assert(!strcmp(w[WID_NAME_LBL].label,"卡内滤镜"));
+
+    state.pack_len=0;
+    state.pack_slots[0]=1;
+    state.adj_slot=3;
+    refresh_lut_ui(view,&state,0);
+    assert(!strcmp(w[WID_NAME_LBL].label,"暂无滤镜"));
+    assert(!w[WID_PARAM_LBL].visible && !w[2].selected);
+    assert(state.adj_slot==3 && state.pack_slots[0]==1);
+
+    state.pack_len=2;
+    state.adj_slot=255;
+    refresh_lut_ui(view,&state,0);
+    assert(!strcmp(w[WID_TITLE_LBL].label,"胶片模拟"));
+    assert(!strcmp(w[WID_PARAM_LBL].label,"上下选片  右键微调"));
+    assert(state.adj_slot==255);
+
+    state.adj_slot=1;
+    state.contrast=4;
+    state.strength=4;
+    refresh_lut_ui(view,&state,0);
+    assert(w[0].selected && w[0].value==0);
+    assert(!strcmp(w[WID_PARAM_LBL].label,"对比度   0"));
+    assert(!strcmp(w[6].label,"100%"));
+    assert(state.contrast==4 && state.strength==4);
+
+    state.adj_slot=7;
+    refresh_lut_ui(view,&state,0);
+    assert(!strcmp(w[6].label,"[100%]"));
+    assert(!strcmp(w[WID_PARAM_LBL].label,"强度  100%"));
+
+    state.orig_g[0].pos.x=2;
+    state.orig_g[0].scale.x=3;
+    state.geom_saved=1;
+    restore_7slot_layout(view,&state);
+    assert(!w[WID_PARAM_LBL].visible && !w[6].visible);
+    assert(!strcmp(w[WID_TITLE_LBL].label,"创意风格"));
+    assert(w[0].pos.x==2 && w[0].scale.x==3 && !state.geom_saved);
+    refresh_lut_ui(view,&state,0);
+    assert(w[WID_PARAM_LBL].visible);
+    restore_7slot_layout(view,&state);
+    assert(!w[WID_PARAM_LBL].visible);
+    printf("PASS card-name, empty-menu, stale-focus and layout-restore regressions\n");
+}
+
 int main(void) {
     int mock_view[512]={0};
     struct live_state s={0};
@@ -119,6 +204,7 @@ int main(void) {
         s.adj_slot=a; refresh_lut_ui(mock_view,&s,0);
         printf("%s | %s | %s\n", w[7].label,w[8].label,w[9].label);
     }
+    check_redraw_and_restore();
     printf("PASS %d widget states\n",checks);
     return 0;
 }
@@ -128,6 +214,7 @@ snippets = [
     fn(film, "static uint32_t current_preset_idx("),
     film[film.index("static const char BADGES_ZH["):film.index("static void update_status(")],
     film[film.index("static const char PARAM_NAMES["):film.index("static void refresh_lut_ui(")],
+    fn(film, "static void restore_7slot_layout("),
     fn(film, "static void refresh_lut_ui("),
 ]
 with tempfile.TemporaryDirectory() as tmp:
