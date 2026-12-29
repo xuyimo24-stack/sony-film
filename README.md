@@ -27,7 +27,9 @@
 
 ## 胶片模拟 APK
 
-**[A7 II（ILCE-7M2）专版 cn.7](https://github.com/xuyimo24-stack/sony-film/releases/download/v1.11.0-cn.7/FilmSim-CN-1.11.0-cn.7-ILCE-7M2.apk)** 修复对焦状态回读和回放残影，减少竖幅预览的内存占用。签名与原 cn.6 专版一致，已通过模拟及 APK 检查，待真机验证。
+**[下载 A7 II（ILCE-7M2）专版 cn.8](https://github.com/xuyimo24-stack/sony-film/releases/download/v1.11.0-cn.8/FilmSim-CN-1.11.0-cn.8-ILCE-7M2.apk)** · [发布说明与校验值](https://github.com/xuyimo24-stack/sony-film/releases/tag/v1.11.0-cn.8)
+
+半按快门合焦后显示绿色对焦框。Fn 菜单可分别开启三分网格和水平仪。已通过桌面与 APK 检查，待真机验证。
 
 这款独立应用运行在 PlayMemories Camera Apps 上，包含 A7 II（A7M2）等 25 款机型配置。**A6400、ZV-E10、A7C II 和 A6700 不适用。**
 
@@ -61,6 +63,7 @@
 | 操作 | 按键或位置 |
 | --- | --- |
 | [切换对焦](使用说明.md#对焦模式) | **Fn → 对焦模式**，左右选择。默认沿用机身设置，可选项取决于镜头 |
+| [取景辅助](使用说明.md#取景辅助) | **Fn → 网格／水平仪**，左右切换，默认关闭 |
 | [回放试色](使用说明.md#回放与删除) | 回放时上下切换效果，按 Fn 调整，按中心键另存 |
 | [查找照片](使用说明.md#文件与卸载) | 拍摄的 JPEG 在 `DCIM`，另存的照片在 `FILMSIMC/DEV` |
 | [删除当前照片](使用说明.md#回放与删除) | **C4 → 右键选「删除」→ 中心键确认**。试色时第一次按 C4 只退出试色 |
