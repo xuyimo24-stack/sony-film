@@ -1,5 +1,5 @@
 Sony Film · 胶片模拟中文版
-2026-12-27 · 1.11.0-cn.6
+1.11.0-cn.7
 
 This is an independent modification of Film Sim v1.11.0 by jegly.
 Original source: https://github.com/jegly/sonyalpha-film/tree/v1.11.0
@@ -11,7 +11,9 @@ Changes by the Sony Film project: Simplified Chinese UI, viewfinder
 layout, separate package and storage directory, camera model profiles,
 film menu order, seventeen additional interpretations of camera looks,
 selectable still focus modes, playback file and film information, and
-single-file deletion with confirmation.
+single-file deletion with confirmation. Version cn.7 improves still
+focus readback and keeps playback frames and preview resources aligned
+with the selected photo.
 The original 359 binary presets remain unchanged. The new looks are
 independent designs and do not contain manufacturer camera profiles.
 
