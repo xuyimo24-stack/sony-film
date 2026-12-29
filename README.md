@@ -12,7 +12,7 @@
 
 | 机型 | 机身固件 | 原插件与改动 | 下载 |
 | --- | --- | --- | --- |
-| **A6400** | 2.00 | [Extra-Menu](incamera/a6400/) · 第七页胶片选择、7 项微调 | [仅源码](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.0/Sony-Film-Menu-A6400.zip) |
+| **A6400** | 2.00 | [Extra-Menu](incamera/a6400/) · 选片、7 项微调、退出时恢复界面 | [新版源码补丁](https://github.com/xuyimo24-stack/sony-film/releases/download/v1.11.0-cn.7/Sony-Film-A6400-menu-debug-source.zip) |
 | **ZV-E10 一代** | 2.02 / 2.03 | [ZVE10-Plugin](incamera/zve10/) · 8 行滤镜列表、9 项微调与重置 | [仅源码](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.0/Sony-Film-Menu-ZV-E10.zip) |
 | **A7C II** | 2.01 | [Pilot](incamera/a7c2/) · 双栏菜单、中文字体、选项弹窗 | **[按文件名下载](incamera/README.md#a7c-ii-菜单更新)** |
 | **A6700** | 2.00 | [PowerBox](incamera/a6700/) · 插件状态、外观列表、编辑提示 | [仅源码](https://github.com/xuyimo24-stack/sony-film/releases/download/menus-v1.0.0/Sony-Film-Menu-A6700.zip) |
@@ -27,11 +27,13 @@
 
 ## 胶片模拟 APK
 
+**[A7 II（ILCE-7M2）专版 cn.7](https://github.com/xuyimo24-stack/sony-film/releases/download/v1.11.0-cn.7/FilmSim-CN-1.11.0-cn.7-ILCE-7M2.apk)** 修复对焦状态回读和回放残影，减少竖幅预览的内存占用。签名与原 cn.6 专版一致，已通过模拟及 APK 检查，待真机验证。
+
 这款独立应用运行在 PlayMemories Camera Apps 上，包含 A7 II（A7M2）等 25 款机型配置。**A6400、ZV-E10、A7C II 和 A6700 不适用。**
 
 [机型专版与兼容性](docs/models.md) · [下载自动识别版 APK](https://github.com/xuyimo24-stack/sony-film/releases/download/v1.11.0-cn.6/FilmSim-CN-1.11.0-cn.6.apk) · [安装与按键](使用说明.md) · [1.11.0-cn.6 预发布版](https://github.com/xuyimo24-stack/sony-film/releases/tag/v1.11.0-cn.6)
 
-自动识别版和机型专版只需安装一个。A7 II（固件 4.01）已验证自动识别版的安装和版本号，尚未实测对焦、拍摄与删除。初代 A7S 请仅用 JPEG，[RAW+JPEG 有卡死报告](https://github.com/jegly/sonyalpha-film/issues/9)。
+其余机型继续使用 cn.6。自动识别版和机型专版各选其一即可。A7 II（固件 4.01）的 cn.6 自动识别版曾通过安装与版本回读。初代 A7S 请仅用 JPEG，[RAW+JPEG 有卡死报告](https://github.com/jegly/sonyalpha-film/issues/9)。
 
 ![胶片模拟 APK 的桌面预览，左侧为取景，右侧为 Fn 菜单](preview/live-fn.png)
 

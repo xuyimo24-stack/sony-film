@@ -51,11 +51,11 @@ bash app/build.sh
 
 首次执行 `build_stubs.py` 会联网取得固定版本的 [OpenMemories-Framework 接口声明](https://github.com/ma1co/OpenMemories-Framework/tree/f8df3504d8684433a331ee869e64f67cc8be9730/stubs/src/main/jasmin) 和 [Jasmin 2.4](https://sourceforge.net/projects/jasmin/files/jasmin/jasmin-2.4/)。脚本校验提交和压缩包摘要，将 322 个接口类编译为 `tools/sony-sdk/sony-stubs.jar`。如已有相同依赖，可用 `SONY_STUBS` 指向 JAR 的绝对路径并跳过这一步。JAR 只供编译器使用，相机运行时提供接口实现。
 
-通用版使用 `app/assets/target-body.txt` 中的 `AUTO`，输出到 `app/FilmSim-CN-1.11.0-cn.6.apk`。构建脚本执行对齐、v1 签名和 API 10 签名验证。首次构建会在仓库外生成本地签名材料。自编译版和发布版签名不同，不能直接相互覆盖。后续自行升级应保留并沿用自己的签名，勿上传私钥或口令。发布包与自行构建的 APK 摘要可能不同。
+通用版使用 `app/assets/target-body.txt` 中的 `AUTO`，当前源码输出 `app/FilmSim-CN-1.11.0-cn.7.apk`。文件名随 `AndroidManifest.xml` 的 `versionName` 更新。构建脚本执行对齐、v1 签名和 API 10 签名验证。首次构建会在仓库外生成本地签名材料。覆盖安装要求两版签名证书相同。后续自行升级应保留并沿用自己的签名，勿上传私钥或口令。发布包与自行构建的 APK 摘要可能不同。
 
 机型专版与通用版沿用同一包名和代码。专版的 `target-body.txt` 写入单个机身型号，启动时要求匹配。通用版按内置机型表自动选择。
 
-通用版完成后，可运行以下命令，生成原前十款及理光 GR 十款桌面 LUT，再把 25 个机型专版、通用版、LUT 及 SHA-256 清单整理到 `build/release-cn6/`。专版工具会逐包检查签名证书、API 10 验签、对齐和除目标型号外的载荷一致性。
+通用版完成后，可运行以下命令，生成原前十款及理光 GR 十款桌面 LUT，再把 25 个机型专版、通用版、LUT 及 SHA-256 清单整理到 `build/release-cn7/`。专版工具会逐包检查签名证书、API 10 验签、对齐和除目标型号外的载荷一致性。
 
 ```sh
 python3 tools/cn/export_luts.py --pack all
