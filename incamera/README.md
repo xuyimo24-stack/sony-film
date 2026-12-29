@@ -6,7 +6,7 @@
 
 | 机型与上游适用固件 | 改动位置 | 源码与验证 |
 | --- | --- | --- |
-| A6400 · 2.00 | Extra-Menu 第七页、内置胶片名称、七项微调和强度 | [A6400](a6400/) |
+| A6400 · 2.00 | Extra-Menu 第七页选片、微调和退出恢复 | [新版源码补丁](https://github.com/xuyimo24-stack/sony-film/releases/download/v1.11.0-cn.7/Sony-Film-A6400-menu-debug-source.zip) · [测试与限制](a6400/) |
 | ZV-E10 一代 · 2.02 / 2.03 | ZVE10-Plugin 左侧胶片库、九项微调、重置和收藏 | [ZV-E10](zve10/) |
 | A7C II · 2.01 | Pilot 取景双栏菜单、插件选项、字号弹窗和中文字库 | [A7C II](a7c2/) |
 | A6700 · 2.00 | PowerBox 主页、插件管理、外观列表与编辑提示 | [A6700](a6700/) |
@@ -39,7 +39,7 @@
 
 | 机型 | 已通过的检查 | 安装条件或限制 |
 | --- | --- | --- |
-| A6400 | 中文标签和微调控件函数通过 ARM 编译，模拟检查 8,064 组状态 | [Extra-Menu 5.6.1](https://github.com/PCIEARIA/A6400-Extra-Menu/releases/tag/v5.6.1-guardfix) 按整包升级。标题和控件分属核心与胶片模块，卡上的滤镜文件无法替换两者 |
+| A6400 | 8,064 组控件模拟、卡内名称和退出恢复等新增回归通过 | [Extra-Menu 5.6.1](https://github.com/PCIEARIA/A6400-Extra-Menu/releases/tag/v5.6.1-guardfix) 按整包升级。第七页标题和滤镜控件分属核心与胶片模块，尚无独立覆盖包 |
 | ZV-E10 一代 | 滤镜抽屉源文件通过 ARMv7 编译，验证 42 项字宽 | [1.1.3 的菜单编入完整插件](https://github.com/nolan2628/ZVE10-Plugin/blob/7214ac9c56267d2d6a95f0b501ff3da73f89c5e0/CMakeLists.txt#L435-L501)。上游[暂不支持从存储卡更新](https://github.com/nolan2628/ZVE10-Plugin/issues/105#issuecomment-7808155350)，导入滤镜不会改变菜单 |
 | A7C II | AArch64 菜单模块可重复构建，检查 15 个导出接口、24 帧模拟图和 270 个字形 | 仅供上述 Pilot 用户更新。未实测机身加载、按键或拍摄 |
 | A6700 | 两种配置下的菜单文字函数通过 ARM64 编译，8 款外观的模拟输出与本机测试一致 | 已装 PowerBox 也需要[原签名者发布同 ID 更新](https://github.com/xyzhangxin/sony-a6700-powerful/blob/b95dfd2188d948f2b3a71ce367b3de98b28f9752/skills/powerbox-plugin/references/workflow.md#L46)。[第三方插件不能改写核心菜单](https://github.com/xyzhangxin/sony-a6700-powerful/blob/b95dfd2188d948f2b3a71ce367b3de98b28f9752/skills/powerbox-plugin/references/services.md#L39) |
